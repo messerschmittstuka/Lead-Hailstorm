@@ -15834,7 +15834,7 @@ addEventListener('mousemove',e=>{ mouseX=e.clientX; });
 $('deploy').onclick=()=>{ if(briefMission==='stuka'){ startStuka(); lockPointer(); } else if(briefMission==='dogfight'){ startDogfight(dflSide); lockPointer(); } else startMission(briefMission); };
 $('duelBtn').onclick=()=>showDuelMenu();
 $('gfxBtn').onclick=()=>cycleGraphics();
-$('gfxBtnMenu').onclick=()=>cycleGraphics();
+
 applyGraphics();
 $('coopBtn').onclick=()=>coopHostMission(briefMission);
 $('coopJoinBtn').onclick=()=>showCoopJoin();
@@ -16508,7 +16508,6 @@ function loop(now){
     updatePlayer(dt);
     if(isDuel()) updateDuel(dt,T); else if(coopGuest()) updateCoopGuest(dt,T); else updateCombat(dt,T);
   } else if(state==='menu'){
-    menuT+=dt*0.12;
     camera.position.set(SPAWN.x+Math.sin(menuT)*7.5, 2.3, SPAWN.z+Math.cos(spawnYaw)*1.8+Math.cos(menuT)*7.5);
     camera.fov=60; camera.updateProjectionMatrix();
     camera.lookAt(SPAWN.x,1.1,SPAWN.z+Math.cos(spawnYaw)*1.8);

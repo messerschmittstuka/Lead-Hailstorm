@@ -6,8 +6,11 @@
 html,body{margin:0;height:100%;overflow:hidden;background:#000;color:#e9e4d0;font-family:Playfair Display,Georgia,serif;user-select:none}
 canvas{display:block}
 .ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:10}
-#loading{background:radial-gradient(ellipse at 50% 42%,#2a2618,#0a0a08);z-index:60}
-#loading h1{font:400 44px Playfair Display,Georgia,serif;letter-spacing:.3em;margin:0 0 20px;color:#f3ecd6}
+#loading{background:#0a0a08;z-index:60;justify-content:flex-end;overflow:hidden}
+#art{position:absolute;inset:0}#art svg{width:100%;height:100%;display:block}
+#loadWrap{position:relative;width:100%;text-align:center;padding:60px 0 6vh;background:linear-gradient(0deg,rgba(6,8,8,.88),rgba(6,8,8,.55) 60%,rgba(6,8,8,0))}
+#loadWrap h1{text-shadow:0 3px 10px #000}
+#loading h1{font:900 54px Playfair Display,Georgia,serif;letter-spacing:.3em;margin:0 0 20px;color:#f3ecd6}
 #loadTxt{font:400 15px Playfair Display,Georgia,serif;letter-spacing:.2em;color:#cfc6a6;text-align:center;max-width:80vw}
 #menu{display:none;background:radial-gradient(ellipse at 50% 40%,rgba(30,28,20,.78),rgba(4,4,3,.94));overflow:auto}
 #menu h1{font:400 46px Playfair Display,Georgia,serif;letter-spacing:.22em;margin:0;color:#f3ecd6}
@@ -50,7 +53,44 @@ button.big:hover{background:linear-gradient(180deg,#68603a,#36301a);transform:tr
 #crash h1{font:400 48px Playfair Display,Georgia,serif;letter-spacing:.2em;margin:0;color:#ff6a50}
 #crash p{font:400 18px Playfair Display,Georgia,serif;letter-spacing:.14em;color:#e8dcc4}
 </style></head><body>
-<div id="loading" class="ov"><h1>AIR WAR</h1><div id="loadTxt">STARTING...</div></div>
+<div id="loading" class="ov"><div id="art"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+<defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f3a49"/><stop offset=".45" stop-color="#c9703a"/><stop offset=".78" stop-color="#f0c277"/><stop offset="1" stop-color="#f6e2b0"/></linearGradient>
+<radialGradient id="sun"><stop offset="0" stop-color="#fff3c8"/><stop offset=".55" stop-color="#ffd37a"/><stop offset="1" stop-color="#ffd37a" stop-opacity="0"/></radialGradient>
+<radialGradient id="vig" cx=".5" cy=".5" r=".75"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".62"/></radialGradient>
+<linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2d5a66"/><stop offset="1" stop-color="#17313b"/></linearGradient>
+</defs>
+<rect width="1600" height="900" fill="url(#sky)"/>
+<g fill="#ffe7a8" opacity=".16"><path d="M1180,560 L3780,560 L3715,1139 Z"/><path d="M1180,560 L3523,1688 L3213,2181 Z"/><path d="M1180,560 L2801,2593 L2308,2903 Z"/><path d="M1180,560 L1759,3095 L1180,3160 Z"/><path d="M1180,560 L601,3095 L52,2903 Z"/><path d="M1180,560 L-441,2593 L-853,2181 Z"/><path d="M1180,560 L-1163,1688 L-1355,1139 Z"/><path d="M1180,560 L-1420,560 L-1355,-19 Z"/><path d="M1180,560 L-1163,-568 L-853,-1061 Z"/><path d="M1180,560 L-441,-1473 L52,-1783 Z"/><path d="M1180,560 L601,-1975 L1180,-2040 Z"/><path d="M1180,560 L1759,-1975 L2308,-1783 Z"/><path d="M1180,560 L2801,-1473 L3213,-1061 Z"/><path d="M1180,560 L3523,-568 L3715,-19 Z"/></g>
+<circle cx="1180" cy="560" r="320" fill="url(#sun)"/><circle cx="1180" cy="560" r="86" fill="#fff6d6"/>
+<g fill="#244553" opacity=".9"><path d="M0 620 L180 540 L300 590 L470 500 L640 590 L760 560 L900 600 L1060 560 L1200 610 L1380 570 L1600 620 L1600 720 L0 720Z"/></g>
+<g fill="#193642"><path d="M0 660 L140 610 L260 650 L420 590 L560 650 L720 620 L900 670 L1100 640 L1300 690 L1600 650 L1600 760 L0 760Z"/></g>
+<rect y="700" width="1600" height="200" fill="url(#sea)"/>
+<g stroke="#f0c277" stroke-width="3" opacity=".35" fill="none"><path d="M60 740 H320 M420 770 H760 M900 735 H1260 M1320 780 H1560 M200 810 H640 M760 830 H1180"/></g>
+<g fill="#f6e2b0" opacity=".95"><path d="M-40 560 C0 500 90 490 130 520 C160 470 250 470 280 520 C340 500 400 530 390 570 C380 590 300 596 200 590 C100 598 20 594 -40 580Z"/><path d="M1240 760 C1280 700 1360 690 1400 730 C1430 690 1520 690 1560 740 C1620 730 1660 770 1640 800 C1560 825 1380 830 1240 800Z" fill="#c9703a" opacity=".7"/></g>
+<g fill="#fff6dc"><path d="M1060 250 C1090 200 1170 200 1200 240 C1230 205 1310 215 1330 265 C1380 260 1410 300 1390 330 C900 345 1000 345 1040 330 C1010 300 1020 262 1060 250Z" opacity=".5"/><path d="M110 210 C150 160 240 160 270 200 C300 170 380 180 400 225 C440 220 470 255 450 285 L90 285 C60 260 70 220 110 210Z M90 285 C200 300 340 300 450 285Z" opacity=".38"/></g>
+<path d="M1030 292 C1150 240 1290 270 1420 205 C1500 165 1560 170 1620 140" stroke="#1d1a17" stroke-width="30" stroke-linecap="round" fill="none" opacity=".6"/>
+<path d="M1040 285 C1160 238 1296 262 1420 200 C1500 162 1560 166 1620 138" stroke="#6c6256" stroke-width="12" stroke-linecap="round" fill="none" opacity=".7"/>
+<g fill="#ff9a3a"><circle cx="1006" cy="296" r="15" opacity=".85"/><circle cx="1036" cy="282" r="10" fill="#ffd25a"/><circle cx="1050" cy="300" r="8" fill="#e5532a"/></g>
+<g transform="translate(250 620) rotate(-14) scale(3.1)"><g>
+<path d="M92 38 C110 52 142 66 160 72 C146 56 128 42 120 37 Z" fill="#274c5e"/><path d="M14 38 L-6 44 L34 41 Z" fill="#1d3b4a"/><path d="M8 36 L2 6 L26 26 Z" fill="#1d3b4a"/>
+<path d="M2 38 C30 33 70 24 118 21 L150 18 C168 15 182 18 198 26 L204 31 C190 38 160 42 118 43 C70 45 30 41 2 38 Z" fill="#1d3b4a"/><path d="M20 36 C60 32 110 28 150 26 L198 29" stroke="#e7b24a" stroke-width="2.2" fill="none" opacity=".85"/>
+<path d="M116 22 C124 8 140 8 148 20 Z" fill="#e8d9a8" stroke="#1d3b4a" stroke-width="2"/>
+<ellipse cx="203" cy="31" rx="3" ry="22" fill="#f4ecd0" opacity=".5"/><circle cx="203" cy="31" r="4" fill="#e7b24a"/>
+<circle cx="86" cy="32" r="9" fill="none" stroke="#e7b24a" stroke-width="2.4"/>
+</g></g>
+<g transform="translate(1020 220) rotate(16) scale(2.35)" ><g transform="scale(-1 1) translate(-206 0)"><g>
+<path d="M94 37 C108 50 138 62 158 66 C142 52 128 42 120 36 Z" fill="#3d3b34"/><path d="M12 37 L-4 41 L32 40 Z" fill="#2a2a26"/><path d="M8 34 L4 4 L16 4 L30 26 Z" fill="#2a2a26"/>
+<path d="M2 36 C30 32 72 25 118 22 L148 19 C166 17 180 20 198 27 L204 31 C190 38 160 41 118 42 C72 44 30 40 2 36 Z" fill="#2a2a26"/><path d="M20 36 C60 32 110 28 150 26 L198 29" stroke="#c8452c" stroke-width="2.2" fill="none" opacity=".85"/>
+<path d="M112 23 L124 10 L144 10 L150 21 Z" fill="#e8d9a8" stroke="#2a2a26" stroke-width="2"/>
+<ellipse cx="203" cy="31" rx="3" ry="22" fill="#f4ecd0" opacity=".5"/><circle cx="203" cy="31" r="4" fill="#c8452c"/>
+<circle cx="86" cy="32" r="9" fill="none" stroke="#c8452c" stroke-width="2.4"/>
+</g></g></g>
+<g stroke="#ffe08a" stroke-width="4" stroke-linecap="round" opacity=".95" stroke-dasharray="22 16"><path d="M905 538 L1000 322 M895 548 L992 334 M915 530 L1012 312"/></g>
+
+<rect width="1600" height="900" fill="url(#vig)"/>
+<rect x="18" y="18" width="1564" height="864" fill="none" stroke="#f6e2b0" stroke-width="4" opacity=".55"/><rect x="34" y="34" width="1532" height="832" fill="none" stroke="#f6e2b0" stroke-width="1.5" opacity=".4"/>
+</svg></div><div id="loadWrap"><h1>AIR WAR</h1><div id="loadTxt">STARTING...</div></div></div>
 <div id="menu" class="ov">
   <h1 id="menuTitle">AIR WAR</h1><div class="sub">HAILSTORM DLC - SPITFIRE Mk Vb</div>
   <button id="resumeBtn" class="big" style="display:none">RESUME</button>

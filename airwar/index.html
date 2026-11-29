@@ -42,6 +42,7 @@ button.big:hover{background:linear-gradient(180deg,#68603a,#36301a);transform:tr
   <button id="btnCold" class="big">Cold start on the runway</button>
   <button id="btnAir" class="big">Start in the air (1500 m)</button>
   <button id="btnAssist" class="big">ENGINE: MANUAL</button>
+  <button id="btnEasy" class="big">FLIGHT: EASY</button>
   <button class="big" onclick="location.href='../'">Back to Hailstorm</button>
   <div class="keys">
     <span><b>Mouse</b> stick (click to capture)</span><span><b>W / S</b> push / pull</span><span><b>A / D</b> roll</span><span><b>Q / E</b> rudder</span>
@@ -49,7 +50,7 @@ button.big:hover{background:linear-gradient(180deg,#68603a,#36301a);transform:tr
     <span><b>G</b> gear</span><span><b>V / B</b> flaps</span><span><b>Space</b> brakes</span><span><b>P</b> parking brake</span>
     <span><b>Enter</b> starter</span><span><b>C</b> change view</span><span><b>Arrows</b> look</span>
     <span><b>O</b> magnetos</span><span><b>K</b> primer</span><span><b>T</b> fuel tank</span><span><b>J</b> emergency boost</span>
-    <span><b>, / .</b> mixture</span><span><b>[ / ]</b> radiator</span><span><b>F3</b> engine assist</span><span><b>M</b> mixture cut-off</span>
+    <span><b>, / .</b> mixture</span><span><b>[ / ]</b> radiator</span><span><b>F3</b> engine assist</span><span><b>H</b> easy flight</span><span><b>M</b> mixture cut-off</span>
     <span><b>Mouse 1 / L</b> fire guns</span><span><b>U</b> bail out</span>
     <span><b>F1</b> debug</span><span><b>F2</b> units</span><span><b>I</b> invert mouse Y</span><span><b>Y</b> restart</span>
   </div>
@@ -140,7 +141,7 @@ function newPlane(spec,o){
   if(o.onGround){ const th=Math.atan2(spec.tail[1]-spec.mains[0][1],spec.tail[2]-spec.mains[0][2]); q=qmul(q,qaxis([1,0,0],th)); }
   const f=qrot(q,[0,0,-1]);
   const s={spec,p,q,v:vmul(f,speed),w:[0,0,0],thr:o.thr!==undefined?o.thr:0,rpmL:1,mix:1,flaps:0,flapCmd:0,gearPos:o.gear===0?0:1,gearCmd:o.gear===0?0:1,brake:0,park:!!o.park,trim:0,
-    fuel:spec.fuelMax*(o.fuel!==undefined?o.fuel:0.8), tanks:null, tank:0, mag:!!o.engineOn, radCmd:o.rad!==undefined?o.rad:1, emerg:false, assist:!!o.assist, events:[],
+    fuel:spec.fuelMax*(o.fuel!==undefined?o.fuel:0.8), tanks:null, tank:0, mag:!!o.engineOn, radCmd:o.rad!==undefined?o.rad:1, emerg:false, assist:!!o.assist, easy:o.easy!==false, events:[],
     eng:{on:!!o.engineOn,starter:0,rpm:o.engineOn?(o.onGround?spec.idleRpm:spec.maxRpm*0.8):0,cool:o.engineOn?85:15,oilT:o.engineOn?70:15,oilQ:1,oilP:0,cLevel:1,rad:0.4,health:1,P:0,T:0,cutT:0,
       prime:0,det:0,foul:0,starve:0,boost:-6,emT:0,seized:false,oilStarve:0,rough:0,smoke:0,warn:[],leakC:0,leakO:0},
     dmg:{wl:1,wr:1,ail:1,elev:1,rud:1,tail:1}, pilot:{hp:1,wound:0}, fire:0, fireOn:false, leak:[0,0], crew:'aboard', guns:(spec.gunDefs||[]).map(g=>({ammo:g.ammo,jam:false,acc:0,heat:0})), shots:0, hits:0,
@@ -260,7 +261,7 @@ function step(s,env,dt){
   // --- aerodynamics
   const A=Math.PI*(sp.propD/2)**2, slip=T>0?0.6*2*T/(rho*A):0, qT=0.5*rho*(V*V+slip);
   const Ae=Math.pow(Math.min(1,sp.Qref/Math.max(qT,300)),1.5), Aa=Math.min(1,sp.Qref*0.9/Math.max(qb,300)), Ar=Math.min(1,sp.Qref*1.2/Math.max(qT,300));
-  const D=s.dmg, de=clamp((ctl.pitch*Ae+s.trim*0.22)*D.elev,-1,1), da=ctl.roll*Aa*D.ail, dr=ctl.yaw*Ar*D.rud;
+  const ez=s.easy?1:0, D=s.dmg, de=clamp((ctl.pitch*Ae+s.trim*0.22)*D.elev,-1,1), da=ctl.roll*Aa*D.ail, dr=(ctl.yaw+ez*clamp(1.6*beta,-0.6,0.6))*Ar*D.rud;
   const fl=s.flaps, aS=(sp.aStall+2.5*fl)*D2R, aSn=sp.aStallN*D2R;
   const sP=sstep(aS,aS+5*D2R,alpha), sN=sstep(aSn,aSn+5*D2R,-alpha), st=Math.max(sP,sN);
   const CLmax=sp.CL0+0.55*fl+sp.CLa*aS, CLmin=sp.CL0+0.55*fl-sp.CLa*aSn;
@@ -276,13 +277,14 @@ function step(s,env,dt){
   let Fb=[ld[0]*Lf-vh[0]*Df-qb*sp.S*sp.CYb*beta, ld[1]*Lf-vh[1]*Df, ld[2]*Lf-vh[2]*Df-T];
   const wx=s.w[0],wy=s.w[1],wz=s.w[2], cV=sp.c/(2*Vs), bV=sp.b/(2*Vs);
   const xp=wx*cV, xy=wy*bV, xr=wz*bV;      // non-dimensional body rates: the quadratic terms keep a tumble from running away
-  let Cm=sp.Cma*(0.35+0.65*D.tail)*clamp(alpha,-0.5,0.5)+sp.Cmq*xp-1.5*xp*Math.abs(xp)-0.35*sP+0.35*sN-0.08*fl;
+  let Cm=sp.Cma*(0.35+0.65*D.tail)*clamp(alpha,-0.5,0.5)+sp.Cmq*(1+0.5*ez)*xp-1.5*xp*Math.abs(xp)-(0.35+0.9*ez)*sP+(0.35+0.9*ez)*sN-0.08*fl;
   let Mx=qb*sp.S*sp.c*Cm+qT*sp.S*sp.c*sp.Cmde*de;
-  const yawTorque=Q*0.35/(1+V/35);
-  let My=qb*sp.S*sp.b*(-sp.Cnb*(0.4+0.6*Math.min(D.tail,D.rud+0.2))*beta+sp.Cnr*xy-1.5*xy*Math.abs(xy)+0.012*da)+qT*sp.S*sp.b*(-sp.Cndr*dr)+yawTorque;
-  const Clp=sp.Clp*(1-1.7*st);
-  let Mz=qb*sp.S*sp.b*(sp.Clb*beta+Clp*xr-2.0*xr*Math.abs(xr)+sp.Clr*xy-sp.Clda*da+st*0.12*beta)+Q*0.4;
+  const yawTorque=Q*0.35*(1-0.6*ez)/(1+V/35);
+  let My=qb*sp.S*sp.b*(-sp.Cnb*(0.4+0.6*Math.min(D.tail,D.rud+0.2))*beta+sp.Cnr*(1+0.8*ez)*xy-1.5*xy*Math.abs(xy)+0.012*da)+qT*sp.S*sp.b*(-sp.Cndr*dr)+yawTorque;
+  const Clp=sp.Clp*(1+0.5*ez)*(1-(1.7-0.9*ez)*st);
+  let Mz=qb*sp.S*sp.b*(sp.Clb*(1+2*ez)*beta+Clp*xr-2.0*xr*Math.abs(xr)+sp.Clr*xy-sp.Clda*da+st*0.12*beta)+Q*0.4;
   Mz+=qb*sp.S*sp.b*0.09*CL*(effR-effL);
+  if(ez&&!s.onGround){ const rr=qrot(s.q,[1,0,0]), bk=Math.asin(clamp(-rr[1],-1,1)); if(Math.abs(bk)<1.2) Mz+=qb*sp.S*sp.b*0.02*bk*(1-Math.min(1,3*Math.abs(ctl.roll))); }
   // --- ground contact
   let Fw=[0,0,0], Mb=[0,0,0], contacts=0, crash=null;
   const fwd=qrot(s.q,[0,0,-1]);
@@ -293,11 +295,11 @@ function step(s,env,dt){
   for(const cp of pts){
     const rw=qrot(s.q,cp.r), px=s.p[0]+rw[0], py=s.p[1]+rw[1], pz=s.p[2]+rw[2], h=env.ground(px,pz), pen=h-py; if(pen<=0) continue;
     contacts++; const n=groundNormal(env,px,pz), wv=qrot(s.q,vcross(s.w,cp.r)), vp=[s.v[0]+wv[0],s.v[1]+wv[1],s.v[2]+wv[2]], vn=vdot(vp,n);
-    if(vn<-sp.maxSink && !cp.soft){ crash='GEAR COLLAPSED ON HARD LANDING'; }
+    if(vn<-sp.maxSink*(1+0.4*ez) && !cp.soft){ crash='GEAR COLLAPSED ON HARD LANDING'; }
     if(cp.soft && vn<-4){ crash='CRASH LANDING'; }
     if(vn<-3 && !crash) s.hardLanding=Math.max(s.hardLanding,-vn);
     const N=clamp(cp.k*pen-cp.c*vn,0,m*g*4);
-    let fdir=fwd; if(cp.tail){ const ang=yawIn*0.5*(1-sstep(8,25,V)); const c=Math.cos(ang), sn=Math.sin(ang); fdir=[fwd[0]*c+fwd[2]*sn,fwd[1],-fwd[0]*sn+fwd[2]*c]; }
+    let fdir=fwd; if(cp.tail){ const ang=yawIn*(0.5+0.25*ez)*(1-sstep(8,25,V)); const c=Math.cos(ang), sn=Math.sin(ang); fdir=[fwd[0]*c+fwd[2]*sn,fwd[1],-fwd[0]*sn+fwd[2]*c]; }
     let f=vsub(fdir,vmul(n,vdot(fdir,n))); f=vnorm(f); const sd=vcross(f,n);
     const vf=vdot(vp,f), vs=vdot(vp,sd), mur=env.surf?env.surf(px,pz):0.04;
     let bk=0; if(cp.main){ bk=brk*(cp.side>0?(1+Math.min(0,yawIn)):(1-Math.max(0,yawIn)))*0.6; }
@@ -309,6 +311,7 @@ function step(s,env,dt){
   for(const r of sp.hard){ const rw=qrot(s.q,r); if(s.p[1]+rw[1]<env.ground(s.p[0]+rw[0],s.p[2]+rw[2])-0.05){ crash=crash||'CRASHED'; } }
   if(env.hitsObstacle && env.hitsObstacle(s.p)) crash=crash||'CRASHED INTO AN OBSTACLE';
   s.onGround=contacts>0;
+  if(ez&&contacts>0){ My+=-1.6*sp.I[1]*s.w[1]; Mz+=-1.2*sp.I[0]*s.w[2]; }
   // --- integrate
   const Fnon=vadd(qrot(s.q,Fb),Fw);
   const a=[Fnon[0]/m, Fnon[1]/m-g, Fnon[2]/m];
@@ -320,8 +323,8 @@ function step(s,env,dt){
   const Fbn=qrotInv(s.q,Fnon); s.nY=Fbn[1]/(m*g);
   s.gps=sp.S*sp.CLa*sp.Cmde*(qT*Ae)/(Math.abs(sp.Cma)*m*g);
   s.V=V; s.ias=Math.sqrt(2*qb/1.225); s.alpha=alpha; s.beta=beta; s.stalled=st; s.stallWarn=alpha>aS-2.5*D2R||(-alpha)>aSn-2*D2R;
-  if(s.nY>sp.gLimit*(0.4+0.6*Math.min(D.wl,D.wr))||s.nY<sp.gLimitNeg*(0.4+0.6*Math.min(D.wl,D.wr))){ if(!crash) crash='WINGS FAILED: OVERSTRESS'; }
-  if(s.ias*3.6>sp.vne*3.6*1.18){ if(!crash) crash='AIRFRAME FAILED: OVERSPEED'; }
+  if(s.nY>sp.gLimit*(1+0.35*ez)*(0.4+0.6*Math.min(D.wl,D.wr))||s.nY<sp.gLimitNeg*(1+0.35*ez)*(0.4+0.6*Math.min(D.wl,D.wr))){ if(!crash) crash='WINGS FAILED: OVERSTRESS'; }
+  if(s.ias*3.6>sp.vne*3.6*(1.18+0.2*ez)){ if(!crash) crash='AIRFRAME FAILED: OVERSPEED'; }
   if(crash){ s.dead=crash; s.w=[0,0,0]; }
 }
 
@@ -663,12 +666,13 @@ const kd=e=>{ keys[e.code]=true; if(!started||paused) return; const s=S; if(!s) 
     case 'KeyY': resetFlight(window.__mode||'runway'); break;
     case 'F1': e.preventDefault(); $('dbg').style.display=$('dbg').style.display==='none'?'block':'none'; break;
     case 'F2': e.preventDefault(); IMP.on=!IMP.on; msg(IMP.on?'IMPERIAL UNITS':'METRIC UNITS'); break;
+    case 'KeyH': window.__easy=!(window.__easy!==false); s.easy=window.__easy; msg(s.easy?'EASY FLIGHT ON':'REALISTIC FLIGHT'); break;
     case 'KeyI': invertY=!invertY; msg(invertY?'MOUSE Y INVERTED':'MOUSE Y NORMAL'); break;
     case 'KeyN': mouseStick=!mouseStick; stickX=stickY=0; msg(mouseStick?'MOUSE STICK ON':'MOUSE STICK OFF'); break;
   } if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) e.preventDefault(); };
 addEventListener('keydown',kd); addEventListener('keyup',e=>{ keys[e.code]=false; });
 addEventListener('mousedown',e=>{ if(e.button===0&&document.pointerLockElement===renderer.domElement) keys.Fire=true; }); addEventListener('mouseup',e=>{ if(e.button===0) keys.Fire=false; }); addEventListener('blur',()=>{ keys.Fire=false; });
-addEventListener('mousemove',e=>{ if(document.pointerLockElement!==renderer.domElement||!mouseStick) return; stickX=clamp(stickX+e.movementX*0.0028,-1,1); stickY=clamp(stickY+e.movementY*0.0028*(invertY?-1:1),-1,1); });
+addEventListener('mousemove',e=>{ if(document.pointerLockElement!==renderer.domElement||!mouseStick) return; stickX=clamp(stickX+e.movementX*(window.__easy!==false?0.0019:0.0028),-1,1); stickY=clamp(stickY+e.movementY*(window.__easy!==false?0.0019:0.0028)*(invertY?-1:1),-1,1); });
 addEventListener('wheel',e=>{ orbit.dist=clamp(orbit.dist+e.deltaY*0.01,6,60); });
 function msg(t,sec=1.8){ const m=$('msg'); m.textContent=t; m.style.opacity=1; lastMsg=performance.now()+sec*1000; }
 function readInput(s,dt){
@@ -679,7 +683,7 @@ function readInput(s,dt){
   let gx=0,gy=0,gyaw=0; const g=(navigator.getGamepads&&navigator.getGamepads()[0]);
   if(g){ const dz=v=>Math.abs(v)<0.08?0:v; gx=dz(g.axes[0]||0); gy=dz(g.axes[1]||0); gyaw=(g.buttons[7]?g.buttons[7].value:0)-(g.buttons[6]?g.buttons[6].value:0); const th=dz(g.axes[3]||0); throttleCmd=clamp(throttleCmd-th*dt*0.5,0,1); }
   const tr=(cur,target)=>cur+clamp(target-cur,-dt*3.2,dt*3.2);
-  c.roll=tr(c.roll,clamp(kr+stickX+gx,-1,1)); c.pitch=tr(c.pitch,clamp(kp+stickY+gy,-1,1)); c.yaw=tr(c.yaw,clamp(ky+gyaw,-1,1));
+  const ex=v=>s.easy?0.45*v+0.55*v*v*v:v; c.roll=tr(c.roll,clamp(kr+ex(clamp(stickX+gx,-1,1)),-1,1)); c.pitch=tr(c.pitch,clamp(kp+ex(clamp(stickY+gy,-1,1)),-1,1)); c.yaw=tr(c.yaw,clamp(ky+gyaw,-1,1));
   if(keys.ShiftLeft||keys.ShiftRight) throttleCmd=Math.min(1,throttleCmd+dt*0.4); if(keys.ControlLeft||keys.ControlRight) throttleCmd=Math.max(0,throttleCmd-dt*0.4);
   s.thr+=clamp(throttleCmd-s.thr,-dt*1.6,dt*1.6);
   if(keys.KeyR) s.rpmL=Math.min(1,s.rpmL+dt*0.3); if(keys.KeyF) s.rpmL=Math.max(0,s.rpmL-dt*0.3);
@@ -833,7 +837,7 @@ function resetFlight(mode){
   if(mode==='air'||mode==='dog') o={x:0,y:mode==='dog'?2200:1500,z:2200,speed:105,heading:0,engineOn:true,thr:0.6,gear:0,fuel:0.9};
   else if(mode==='cold') o={x:0,y:0,z:AF.hl-60,onGround:true,heading:0,engineOn:false,thr:0,fuel:0.9,park:true,rad:1};
   else o={x:0,y:0,z:AF.hl-60,onGround:true,heading:0,engineOn:true,thr:0,fuel:0.9,park:true,rad:1};
-  if(mode==='air'||mode==='dog') o.rad=0.7; o.assist=!!window.__assist;
+  if(mode==='air'||mode==='dog') o.rad=0.7; o.assist=!!window.__assist; o.easy=window.__easy!==false;
   S=newPlane(SPITFIRE,o); if(mode==='cold'){ S.eng.oilT=14; S.eng.cool=14; }
   combatReset(mode); if(mode==='air'||mode==='dog'){ S.eng.rpm=2500; S.rpmL=0.75; S.trim=0.05; } throttleCmd=S.thr; stickX=stickY=0; $('crash').style.display='none'; delete $('crash').dataset.shown; S.exploded=false;
   msg(mode==='dog'?'BF 109 INBOUND - MOUSE BUTTON OR L TO FIRE':mode==='air'?'AIRBORNE':mode==='cold'?'COLD START: O MAGNETOS - K PRIME x2 - THROTTLE LOW - ENTER STARTER':'RELEASE PARKING BRAKE (P) - FULL THROTTLE (SHIFT) - STEER WITH RUDDER (Q/E)',5);
@@ -879,6 +883,7 @@ function begin(mode){ initAudio(); if(AC&&AC.state==='suspended') AC.resume(); r
 $('btnDog').onclick=()=>begin('dog'); $('btnSkill').onclick=()=>{ skillIdx=(skillIdx+1)%SKILLS.length; $('btnSkill').textContent='ENEMY SKILL: '+SKILLS[skillIdx][0]; };
 $('btnRunway').onclick=()=>begin('runway'); $('btnCold').onclick=()=>begin('cold'); $('btnAir').onclick=()=>begin('air');
 $('btnAssist').onclick=()=>{ window.__assist=!window.__assist; $('btnAssist').textContent='ENGINE: '+(window.__assist?'ASSISTED':'MANUAL'); };
+$('btnEasy').onclick=()=>{ window.__easy=!(window.__easy!==false); $('btnEasy').textContent='FLIGHT: '+(window.__easy?'EASY':'REALISTIC'); };
 $('resumeBtn').onclick=()=>{ initAudio(); paused=false; $('menu').style.display='none'; try{ renderer.domElement.requestPointerLock(); }catch(e){} };
 $('btnRestart').onclick=()=>begin(window.__mode||'runway');
 (async()=>{ const set=t=>{ $('loadTxt').textContent=t; };

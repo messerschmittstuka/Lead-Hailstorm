@@ -219,7 +219,7 @@ function periOverlay(on){
   let e=document.getElementById('peri');
   if(!e){ e=document.createElement('div'); e.id='peri';
     e.style.cssText='position:absolute;inset:0;display:none;pointer-events:none;background:radial-gradient(circle at 50% 50%,rgba(0,0,0,0) 0,rgba(0,0,0,0) 33vmin,#040504 33.6vmin);';
-    e.innerHTML='<div style="position:absolute;left:50%;top:50%;width:67vmin;height:67vmin;margin:-33.5vmin 0 0 -33.5vmin;border-radius:50%;box-shadow:inset 0 0 0 5px #6b5a2c,inset 0 0 0 8px #1b1a12,inset 0 0 60px 20px rgba(0,0,0,.55);background:linear-gradient(rgba(20,20,10,.55),rgba(20,20,10,.55)) center/1px 100% no-repeat,linear-gradient(rgba(20,20,10,.55),rgba(20,20,10,.55)) center/100% 1px no-repeat"></div><div style="position:absolute;left:50%;top:calc(50% + 35vmin);transform:translateX(-50%);font:12px Oswald,Barlow Condensed,Arial Narrow,sans-serif;letter-spacing:3px;color:rgba(230,210,150,.8)">PERISKOP</div>';
+    e.innerHTML='<div style="position:absolute;left:50%;top:50%;width:67vmin;height:67vmin;margin:-33.5vmin 0 0 -33.5vmin;border-radius:50%;box-shadow:inset 0 0 0 5px #6b5a2c,inset 0 0 0 8px #1b1a12,inset 0 0 60px 20px rgba(0,0,0,.55);background:linear-gradient(rgba(20,20,10,.55),rgba(20,20,10,.55)) center/1px 100% no-repeat,linear-gradient(rgba(20,20,10,.55),rgba(20,20,10,.55)) center/100% 1px no-repeat"></div><div style="position:absolute;left:50%;top:calc(50% + 35vmin);transform:translateX(-50%);font:12px Crimson Pro,Georgia,serif;letter-spacing:3px;color:rgba(230,210,150,.8)">PERISKOP</div>';
     const h=document.getElementById('hud'); if(h) h.appendChild(e); }
   e.style.display=on?'block':'none';
 }
@@ -8125,12 +8125,12 @@ function skSpriteDraw(p){
   const c1=p.owner==='ally'?'#3d74c9':p.owner==='enemy'?'#c94a32':'#6e6e6e', c2=p.owner==='ally'?'#0c2150':p.owner==='enemy'?'#4f0d08':'#222', R=88;
   const g=x.createLinearGradient(0,C-R,0,C+R); g.addColorStop(0,c1); g.addColorStop(1,c2); x.fillStyle=g;
   x.beginPath(); x.moveTo(C,C-R); x.lineTo(C+R,C); x.lineTo(C,C+R); x.lineTo(C-R,C); x.closePath(); x.fill();
-  x.font=(p.letter.length>1?'bold 62px ':'bold 76px ')+'Oswald,Barlow Condensed,Arial Narrow,sans-serif'; x.textAlign='center'; x.textBaseline='middle'; x.lineWidth=6; x.strokeStyle='rgba(0,0,0,.7)'; x.strokeText(p.letter,C,C+4); x.fillStyle='#fff'; x.fillText(p.letter,C,C+4);
+  x.font=(p.letter.length>1?'bold 62px ':'bold 76px ')+'Crimson Pro,Georgia,serif'; x.textAlign='center'; x.textBaseline='middle'; x.lineWidth=6; x.strokeStyle='rgba(0,0,0,.7)'; x.strokeText(p.letter,C,C+4); x.fillStyle='#fff'; x.fillText(p.letter,C,C+4);
   { // the capture percentage in a small dark pill under the diamond, like the zone markers in other shooters
     const pct=Math.round(f*100)+'%', w=96, h=36, px=C-w/2, py=258;
     x.fillStyle='rgba(12,12,14,.82)'; x.beginPath(); x.roundRect?x.roundRect(px,py,w,h,10):x.rect(px,py,w,h); x.fill();
     x.lineWidth=cont?5:3; x.strokeStyle=cont?'#f0b23c':p.owner==='ally'?'#5a9bff':p.owner==='enemy'?'#ff5a40':'rgba(255,255,255,.5)'; x.stroke();
-    x.font='bold 26px Oswald,Barlow Condensed,Arial Narrow,sans-serif'; x.textAlign='center'; x.textBaseline='middle'; x.fillStyle='#fff'; x.fillText(pct,C,py+h/2+1); }
+    x.font='bold 26px Crimson Pro,Georgia,serif'; x.textAlign='center'; x.textBaseline='middle'; x.fillStyle='#fff'; x.fillText(pct,C,py+h/2+1); }
   x.globalAlpha=1; if(p.tex) p.tex.needsUpdate=true;
 }
 function skMakeVisual(p){
@@ -10074,7 +10074,7 @@ function airMakeHud(){
     airHudBuilt=true;
     const st=document.createElement('style');
     st.textContent=`
-#ahWrap{position:absolute;inset:0;pointer-events:none;display:none;font-family:Oswald,Barlow Condensed,Arial Narrow,sans-serif;color:#e9f0dc;text-shadow:0 1px 2px #000}
+#ahWrap{position:absolute;inset:0;pointer-events:none;display:none;font-family:Crimson Pro,Georgia,serif;color:#e9f0dc;text-shadow:0 1px 2px #000}
 #ahHor{position:absolute;left:50%;top:50%;width:300px;height:300px;margin:-150px 0 0 -150px;-webkit-mask-image:radial-gradient(circle,#000 52%,transparent 70%);mask-image:radial-gradient(circle,#000 52%,transparent 70%)}
 #ahLad{position:absolute;inset:0;transform-origin:50% 50%}
 .ahL{position:absolute;left:50%;width:110px;margin-left:-55px;height:0;border-top:2px solid rgba(233,240,220,.7);font-size:11px}
@@ -11096,7 +11096,7 @@ function dflMakeHud(){
     dflHudBuilt=true;
     const st=document.createElement('style');
     st.textContent=`
-#dflHud{position:absolute;inset:0;pointer-events:none;display:none;font-family:Oswald,Barlow Condensed,Arial Narrow,sans-serif;color:#f0f3e6;text-shadow:0 1px 2px #000}
+#dflHud{position:absolute;inset:0;pointer-events:none;display:none;font-family:Crimson Pro,Georgia,serif;color:#f0f3e6;text-shadow:0 1px 2px #000}
 #dflPip{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;border:2px solid rgba(255,230,120,.9);border-radius:50%}
 #dflPip::after{content:'';position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px 0 0 -2px;background:#ffe678;border-radius:50%}
 #dflLead{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;border:2px solid rgba(255,90,70,.95);border-radius:50%;display:none}
@@ -12480,7 +12480,7 @@ function aiReviveStep(s,dt){
 }
 // ---- the player lying wounded ----
 function pdownEl(){
-  if(!pdown.el){ const e=document.createElement('div'); e.style.cssText='position:fixed;inset:0;z-index:7;pointer-events:none;display:none;background:radial-gradient(ellipse at center,rgba(120,0,0,.15) 30%,rgba(90,0,0,.72) 100%);font-family:Oswald,Barlow Condensed,Arial Narrow,sans-serif;color:#fff;text-align:center;text-shadow:0 2px 6px #000';
+  if(!pdown.el){ const e=document.createElement('div'); e.style.cssText='position:fixed;inset:0;z-index:7;pointer-events:none;display:none;background:radial-gradient(ellipse at center,rgba(120,0,0,.15) 30%,rgba(90,0,0,.72) 100%);font-family:Crimson Pro,Georgia,serif;color:#fff;text-align:center;text-shadow:0 2px 6px #000';
     e.innerHTML='<div style="position:absolute;top:22%;width:100%"><div style="font-size:34px;letter-spacing:4px;font-weight:700">YOU\'RE DOWN</div><div class="pdSub" style="font-size:18px;margin-top:8px"></div><div style="margin:14px auto 0;width:260px;height:12px;border:2px solid #000;background:rgba(0,0,0,.55)"><div class="pdBar" style="height:100%;width:100%;background:#c33"></div></div><div class="pdNote" style="font-size:13px;margin-top:10px;opacity:.85"></div></div>';
     document.body.appendChild(e); 
     pdown.el=e; pdown.sub=e.querySelector('.pdSub'); pdown.bar=e.querySelector('.pdBar'); pdown.note=e.querySelector('.pdNote'); }
@@ -12511,7 +12511,7 @@ function pdownTick(dt){
 }
 function medicBar(){
   if(!medic.bar){ const hud=$('hud'), b=document.createElement('div'); b.style.cssText='position:absolute;left:50%;bottom:26%;width:230px;margin-left:-115px;height:16px;border:2px solid #000;background:rgba(0,0,0,.55);display:none;z-index:6;pointer-events:none';
-    b.innerHTML='<div style="height:100%;width:0%;background:#eee"></div><div style="position:absolute;left:0;right:0;top:-22px;text-align:center;font:700 13px Oswald,Barlow Condensed,Arial Narrow,sans-serif;color:#fff;text-shadow:1px 1px 0 #000"></div>';
+    b.innerHTML='<div style="height:100%;width:0%;background:#eee"></div><div style="position:absolute;left:0;right:0;top:-22px;text-align:center;font:700 13px Crimson Pro,Georgia,serif;color:#fff;text-shadow:1px 1px 0 #000"></div>';
     if(hud) hud.appendChild(b); medic.bar=b; medic.fill=b.firstChild; medic.txt=b.lastChild; }
   return medic.bar;
 }
@@ -12543,9 +12543,9 @@ function wheelEl(){
   if(wheel.el) return wheel.el;
   const el=document.createElement('div'); el.id='wheel'; el.style.cssText='position:fixed;left:50%;top:50%;width:320px;height:320px;margin:-160px 0 0 -160px;border-radius:50%;background:rgba(10,10,10,.45);z-index:30;display:none;touch-action:none';
   SQ_CMDS.forEach(([label,id],i)=>{ const a=-Math.PI/2+i*Math.PI*2/SQ_CMDS.length, b=document.createElement('div');
-    b.style.cssText='position:absolute;width:96px;height:44px;margin:-22px 0 0 -48px;left:'+(160+Math.cos(a)*112)+'px;top:'+(160+Math.sin(a)*112)+'px;border:2px solid #000;border-radius:10px;background:rgba(40,40,40,.85);color:#fff;font:700 13px Oswald,Barlow Condensed,Arial Narrow,sans-serif;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.1';
+    b.style.cssText='position:absolute;width:96px;height:44px;margin:-22px 0 0 -48px;left:'+(160+Math.cos(a)*112)+'px;top:'+(160+Math.sin(a)*112)+'px;border:2px solid #000;border-radius:10px;background:rgba(40,40,40,.85);color:#fff;font:700 13px Crimson Pro,Georgia,serif;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.1';
     b.textContent=label; b.dataset.i=i; b.addEventListener('pointerdown',e=>{ e.preventDefault(); e.stopPropagation(); pickWheel(i); }); el.appendChild(b); wheel.btns.push(b); });
-  const c=document.createElement('div'); c.style.cssText='position:absolute;left:50%;top:50%;width:60px;margin:-10px 0 0 -30px;text-align:center;color:#ffd23a;font:700 12px Oswald,Barlow Condensed,Arial Narrow,sans-serif'; c.textContent='SQUAD'; el.appendChild(c);
+  const c=document.createElement('div'); c.style.cssText='position:absolute;left:50%;top:50%;width:60px;margin:-10px 0 0 -30px;text-align:center;color:#ffd23a;font:700 12px Crimson Pro,Georgia,serif'; c.textContent='SQUAD'; el.appendChild(c);
   document.body.appendChild(el); return wheel.el=el;
 }
 function wheelShow(){ wheelEl().style.display=wheel.open?'block':'none'; wheel.btns.forEach((b,i)=>{ b.style.background=i===wheel.sel?'rgba(200,160,40,.95)':'rgba(40,40,40,.85)'; b.style.color=i===wheel.sel?'#000':'#fff'; }); }
@@ -12696,7 +12696,7 @@ function keyRefRows(){
 function keyRefTick(){
   if(!keyRef.el){
     const el=document.createElement('div'); el.id='keyRef';
-    el.style.cssText='position:fixed;right:14px;top:50%;transform:translateY(-50%);z-index:5;pointer-events:none;display:none;font:700 12px Oswald,Barlow Condensed,Arial Narrow,sans-serif;color:#fff;text-shadow:1px 1px 0 #000';
+    el.style.cssText='position:fixed;right:14px;top:50%;transform:translateY(-50%);z-index:5;pointer-events:none;display:none;font:700 12px Crimson Pro,Georgia,serif;color:#fff;text-shadow:1px 1px 0 #000';
     document.body.appendChild(el); keyRef.el=el;
   }
   const on=!IS_TOUCH && state==='playing' && !air.on && !mounted && !isTankMap() && !isDuel() && !coopGuest();
@@ -13912,7 +13912,7 @@ function showStats(){
     const c=document.createElement('div'); c.className='paper'; c.style.cssText='width:min(310px,92vw);padding:14px 16px';
     c.innerHTML=`<div style="font-size:12px;letter-spacing:3px;opacity:.75;color:${S.color==='#8fb0d8'?'#2b4a78':'inherit'}">${S.title}</div>
       <div style="font-size:11px;opacity:.7;margin-top:6px">RANK ${rl.r+1} OF ${RANKS[sd].length}</div>
-      <div style="font:900 22px Oswald,Barlow Condensed,Arial Narrow,sans-serif;color:#5a1f15">${rl.name}</div><div style="font-size:12px;font-style:italic;opacity:.75">${rl.native}</div>
+      <div style="font:900 22px Crimson Pro,Georgia,serif;color:#5a1f15">${rl.name}</div><div style="font-size:12px;font-style:italic;opacity:.75">${rl.native}</div>
       <div class="xpbar"><div style="width:${Math.round(rl.frac*100)}%"></div></div>
       <div style="font-size:12px">${rl.xp} XP${rl.next?` · next rank at ${rl.next}`:' · highest rank'}</div><div style="font-size:11px;opacity:.85">${rl.status}</div>
       <div style="font-size:12px;margin-top:6px">Total kills: <b>${rec.kills}</b></div>
@@ -15543,9 +15543,9 @@ function digGhost(){
   g.visible=false; g.renderOrder=5; g.raycast=()=>{}; scene.add(g); dig.ghost=g;
   const hud=document.getElementById('hud');
   const bar=document.createElement('div'); bar.style.cssText='position:absolute;left:50%;bottom:24%;width:230px;margin-left:-115px;height:16px;border:2px solid #000;background:rgba(0,0,0,.55);display:none;z-index:6;pointer-events:none';
-  bar.innerHTML='<div style="height:100%;width:0%;background:#c9a24a"></div><div style="position:absolute;left:0;right:0;top:-22px;text-align:center;font:700 13px Oswald,Barlow Condensed,Arial Narrow,sans-serif;color:#ffd23a;text-shadow:1px 1px 0 #000">DIGGING…</div>';
+  bar.innerHTML='<div style="height:100%;width:0%;background:#c9a24a"></div><div style="position:absolute;left:0;right:0;top:-22px;text-align:center;font:700 13px Crimson Pro,Georgia,serif;color:#ffd23a;text-shadow:1px 1px 0 #000">DIGGING…</div>';
   if(hud) hud.appendChild(bar); dig.bar=bar; dig.fill=bar.firstChild; dig.txt=bar.lastChild;
-  const pb=document.createElement('div'); pb.id='prepbar'; pb.style.cssText='position:absolute;left:50%;top:70px;transform:translateX(-50%);padding:6px 14px;border:2px solid #000;background:rgba(40,32,18,.82);color:#ffd23a;font:700 14px Oswald,Barlow Condensed,Arial Narrow,sans-serif;text-align:center;z-index:7;display:none;cursor:pointer;pointer-events:auto;white-space:nowrap';
+  const pb=document.createElement('div'); pb.id='prepbar'; pb.style.cssText='position:absolute;left:50%;top:70px;transform:translateX(-50%);padding:6px 14px;border:2px solid #000;background:rgba(40,32,18,.82);color:#ffd23a;font:700 14px Crimson Pro,Georgia,serif;text-align:center;z-index:7;display:none;cursor:pointer;pointer-events:auto;white-space:nowrap';
   pb.addEventListener('pointerdown',e=>{ e.stopPropagation(); if(prep.on) prepFinish(); });
   if(hud) hud.appendChild(pb);
   return g;
@@ -16647,7 +16647,7 @@ requestAnimationFrame(loop);
   const check=()=>{ if(shown) return;
     fetch(base+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{ const x=t.match(/<meta name="build" content="([0-9a-f]+)"/); if(x && x[1]!==mine && !shown){ shown=true;
       const d=document.createElement('div'); d.textContent='NEW VERSION AVAILABLE \u00b7 TAP TO RELOAD';
-      d.style.cssText='position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:60;padding:8px 16px;background:#b8461f;color:#fff;font:bold 13px Oswald,Barlow Condensed,Arial Narrow,sans-serif;letter-spacing:1px;border-radius:4px;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.5)';
+      d.style.cssText='position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:60;padding:8px 16px;background:#b8461f;color:#fff;font:bold 13px Crimson Pro,Georgia,serif;letter-spacing:1px;border-radius:4px;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.5)';
       d.onclick=()=>{ location.href=base+'?v='+x[1]; }; document.body.appendChild(d); } }).catch(()=>{}); };
   setTimeout(check,6000); setInterval(check,15*60*1000);
   document.addEventListener('visibilitychange',()=>{ if(!document.hidden) check(); });

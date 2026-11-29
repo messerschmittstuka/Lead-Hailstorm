@@ -940,6 +940,16 @@ const skyMat=new THREE.ShaderMaterial({
         cc*=1.0-0.28*smoothstep(0.7,1.05,c);
         col=mix(col,cc,m*uCloud*smoothstep(0.0,0.2,d.y)); }
       col=mix(col,uHor,smoothstep(0.22,0.0,d.y)*0.7);
+      float lum=dot(uTop,vec3(0.333)), night=1.0-smoothstep(0.04,0.16,lum), warmK=clamp((uHor.r-uHor.b)*3.0,0.0,1.0)*(1.0-night);
+      col+=vec3(1.0,0.5,0.18)*pow(sd,5.0)*smoothstep(0.55,0.0,d.y)*warmK*0.6;          // the sun burning through the haze at dusk and dawn
+      col+=vec3(0.95,0.4,0.2)*smoothstep(0.2,0.0,abs(d.y-0.03))*warmK*0.2;
+      if(night>0.01 && d.y>0.0){
+        float clear=1.0-smoothstep(0.2,0.6,uCloud);
+        vec2 sp=d.xz/(d.y+0.35)*55.0, ip=floor(sp); float rr=h(ip); vec2 fp=fract(sp)-0.5+(vec2(h(ip+3.1),h(ip+7.7))-0.5)*0.6;
+        float st=step(0.962,rr)*smoothstep(0.13,0.0,length(fp))*(0.5+0.5*h(ip+1.7))*(0.75+0.25*sin(uTime*2.0+rr*40.0));
+        col+=vec3(0.85,0.9,1.0)*st*night*clear*smoothstep(0.04,0.3,d.y);
+        float md=dot(d,normalize(uSun));
+        col+=vec3(0.78,0.85,1.0)*(smoothstep(0.9990,0.9994,md)*1.5+pow(max(md,0.0),70.0)*0.28+pow(max(md,0.0),6.0)*0.05)*night*clear; }
       gl_FragColor=vec4(col,1.0);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
@@ -4721,8 +4731,8 @@ function rsUpdate(dt,T){
 const TODS={
   dawn: {name:'DAWN',  sky:0xc09a88, mix:0.5,  sun:0xffb080, sunK:0.8, hemiK:0.92},
   day:  {name:'DAY',   sky:null,     mix:0,    sun:null,     sunK:1.0,  hemiK:1.0},
-  dusk: {name:'DUSK',  sky:0x8a6258, mix:0.6,  sun:0xff8a48, sunK:0.7, hemiK:0.95},
-  night:{name:'NIGHT', sky:0x141a26, mix:0.88, sun:0x9fb4e8, sunK:0.2,  hemiK:0.36}
+  dusk: {name:'DUSK',  sky:0x8a6258, mix:0.6,  sun:0xff7a38, sunK:0.95, hemiK:0.95},
+  night:{name:'NIGHT', sky:0x141a26, mix:0.88, sun:0x8fb0f5, sunK:0.34, hemiK:0.44}
 };
 let atmo={tod:'day',wx:'clear'}, precip={speed:1,drift:1};
 let flareT=6, flareK=0;
@@ -4737,6 +4747,7 @@ const DULL={iwojima:0.16,alps:0.24,normandy:0.34,lorraine:0.34,seelow:0.3,ardsum
 const dullOf=()=>{ const mp=MAPS[currentMap]; if(!mp || mp.snow || mp.mode==='tank') return 0; return DULL[currentMap]!==undefined?DULL[currentMap]:0.2; };
 function refLook(sky,fog,tod){ const m=MAPS[currentMap]; if(!m || m.snow || tod==='night' || m.mode==='tank') return fog; const dl=dullOf(), f=Math.min(1,dl/0.3); sky.lerp(REF_SKY,Math.min(0.3,dl)); return [Math.max(4,fog[0]*(1-0.3*f)),fog[1]*(1-(fog[1]>=80?0.24:0.08)*f)*0.9]; }
 const _coolSh=new THREE.Color(0x56667a);
+function hemiTint(c,g,tod){ if(tod==='dusk'){ c.lerp(new THREE.Color(0xffb48a),0.32); g.lerp(new THREE.Color(0x3a4468),0.4); } else if(tod==='dawn'){ c.lerp(new THREE.Color(0xffd2b4),0.25); g.lerp(new THREE.Color(0x4a5878),0.3); } else if(tod==='night'){ g.lerp(new THREE.Color(0x1a2236),0.5); } }
 const EXPO={stalingrad:0.96,moscow:0.96,ardennes:0.96,duel:0.96,kursk:1.04,berlin:0.98,seelow:1.0,ardsummer:1.04,normandy:1.03,lorraine:1.02,cassino:1.04,remagen:1.04,alps:1.02,iwojima:1.02};
 function applyAtmosphere(tod,wx){
   try{ renderer.toneMappingExposure=gfx==='ultra'?1.0:(EXPO[currentMap]||1.0)*(tod==='night'?1.08:1.0); }catch(e){}
@@ -4755,7 +4766,7 @@ function applyAtmosphere(tod,wx){
   if(tod==='night') far=Math.min(far,80);
   { const rl=refLook(sky,[near,far],tod); near=rl[0]; far=rl[1]; scene.background.copy(sky); scene.fog.color.copy(sky); }
   scene.fog.near=near; scene.fog.far=far;
-  hemi.color.setHex(tod==='night'?0x8494c0:Mp.hemi[0]); hemi.groundColor.setHex(Mp.hemi[1]); if(tod!=='night') hemi.groundColor.lerp(_coolSh,0.22);      // shadows lean a little blue, like light bounced from the sky
+  hemi.color.setHex(tod==='night'?0x8494c0:Mp.hemi[0]); hemi.groundColor.setHex(Mp.hemi[1]); if(tod!=='night') hemi.groundColor.lerp(_coolSh,0.22); hemiTint(hemi.color,hemi.groundColor,tod);      // shadows lean a little blue, like light bounced from the sky
   hemi.intensity=Mp.hemi[2]*T.hemiK*(wx==='clear'?1:0.95); if(snowy&&tod!=='night') hemi.intensity=Math.max(hemi.intensity,Mp.hemi[2]*0.9);
   if(tod!=='night'){ hemi.groundColor.lerp(hemi.color,0.6); hemi.intensity*=snowy?1.3:1.22; }      // light bounced from the ground and sky fills the shaded sides of walls, which were coming out almost black
   hemi.userData.base=hemi.intensity;      // snow maps never go black at dusk or in snowfall
@@ -4799,7 +4810,7 @@ function atmoParams(tod,wx){
   warmHaze(sky,tod,wx,snowy);
   let near=Mp.fog[0], far=Mp.fog[1]; if(builtBig){ near*=1.3; far*=1.65; } if(wx==='precip') far*=0.72; if(tod==='night') far=Math.min(far,80);
   { const rl=refLook(sky,[near,far],tod); near=rl[0]; far=rl[1]; }
-  return {sky,near,far,hemiC:new THREE.Color(tod==='night'?0x8494c0:Mp.hemi[0]),hemiI:((h)=>{ if(snowy&&tod!=='night') h=Math.max(h,Mp.hemi[2]*0.9); return tod!=='night'?h*(snowy?1.3:1.22):h; })(Mp.hemi[2]*T.hemiK*(wx==='clear'?1:0.95)),
+  return {sky,near,far,hemiC:(()=>{ const c=new THREE.Color(tod==='night'?0x8494c0:Mp.hemi[0]); hemiTint(c,new THREE.Color(),tod); return c; })(),hemiI:((h)=>{ if(snowy&&tod!=='night') h=Math.max(h,Mp.hemi[2]*0.9); return tod!=='night'?h*(snowy?1.3:1.22):h; })(Mp.hemi[2]*T.hemiK*(wx==='clear'?1:0.95)),
     sunC:new THREE.Color(T.sun||Mp.sun[0]),sunI:Mp.sun[1]*T.sunK*(wx==='clear'?1:0.6)*(snowy||tod==='night'?1:1.22),
     snOp:snowy?(wx==='precip'?0.95:0.8):(wx==='precip'?0.95:0), snSz:snowy?(wx==='precip'?0.1:0.07):0.045,
     pSp:snowy?(wx==='precip'?2.3:1):10, pDr:snowy?(wx==='precip'?3:1):0.15, vis:snowy||wx==='precip'};
@@ -9566,11 +9577,12 @@ function airAddPlayerPlane(){
 const AIR_TOD={
   overcast:{name:'OVERCAST',sky:[0x5d6c7c,0x8896a4,0xb4bfc9],haze:0xaab5c2,hemi:0xe2e8ef,hemiG:0x8d9298,hI:1.45,sun:0xfff0dc,sI:1.5,dir:[-0.3,0.55,0.4],glow:0.22,cov:0.30,dark:1.0,op:0.98,fog:[1100,6800]},
   golden:{name:'GOLDEN HOUR',sky:[0x2f5a92,0xe0a876,0xf6cc92],haze:0xe2b88e,hemi:0xf6d9b0,hemiG:0x7a6a5a,hI:1.15,sun:0xffbf72,sI:2.3,dir:[-0.92,0.2,0.3],glow:1.0,cov:0.56,dark:0.5,op:0.85,fog:[1400,8200]},
+  dusk:{name:'EMBER DUSK',sky:[0x1b2850,0x8a4a62,0xf28c4a],haze:0xc2786a,hemi:0xe8aa94,hemiG:0x483c52,hI:1.0,sun:0xff7a3a,sI:2.4,dir:[-0.95,0.1,0.25],glow:1.3,cov:0.6,dark:0.35,op:0.88,fog:[1300,7600]},
   dawn:{name:'COLD DAWN',sky:[0x395f8f,0xb7b4c8,0xf0cdc4],haze:0xcfc4cc,hemi:0xdde4f2,hemiG:0x7f8794,hI:1.25,sun:0xffd6b4,sI:1.7,dir:[0.9,0.16,-0.3],glow:0.8,cov:0.5,dark:0.6,op:0.8,fog:[1300,7600]}
 };
 function airApplyTod(){
   const q=(location.search.match(/[?&]tod=(\w+)/)||[])[1], r=Math.random();
-  const key=AIR_TOD[q]?q:(r<0.45?'overcast':r<0.75?'golden':'dawn'), T=AIR_TOD[key]; air.tod=key;
+  const key=AIR_TOD[q]?q:(r<0.34?'overcast':r<0.6?'golden':r<0.8?'dawn':'dusk'), T=AIR_TOD[key]; air.tod=key;
   scene.background.setHex(T.haze); scene.fog.color.setHex(T.haze); scene.fog.near=T.fog[0]; scene.fog.far=T.fog[1];
   hemi.color.setHex(T.hemi); hemi.groundColor.setHex(T.hemiG); hemi.intensity=T.hI; sun.color.setHex(T.sun); sun.intensity=T.sI;
   try{ const d=new V3(...T.dir).normalize(); sun.position.copy(d).multiplyScalar(600); sun.updateMatrixWorld(); }catch(e){}
@@ -9586,6 +9598,7 @@ function airApplyTod(){
           c=mix(cHaze,c,smoothstep(-0.02,0.08,h)); if(h<0.0) c=cHaze;
           float sd=max(dot(d,normalize(uSun)),0.0);
           c+=uSunC*(pow(sd,900.0)*3.0+pow(sd,48.0)*0.55*uGlow+pow(sd,6.0)*0.22*uGlow);        // the sun's disc and the glow round it
+          c+=uSunC*pow(sd,2.2)*0.12*uGlow*(1.0-smoothstep(0.0,0.45,h));          // a wide warm bloom hugging the horizon
           gl_FragColor=vec4(c,1.0);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
@@ -9594,6 +9607,7 @@ function airApplyTod(){
   if(air.clouds) for(const c of air.clouds){ const u=c.m.uniforms; u.uHaze.value.setHex(T.haze); }
   if(air.clouds&&air.clouds[0]){ const u=air.clouds[0].m.uniforms; u.uCov.value=T.cov; u.uDark.value=T.dark; u.uOp.value=T.op; }
   if(air.clouds&&air.clouds[1]){ const u=air.clouds[1].m.uniforms; u.uCov.value=Math.min(0.8,T.cov+0.22); }
+  try{ if(gfx==='high'||(gfx==='medium'&&!IS_TOUCH)) setFilter(({overcast:'contrast(1.06) saturate(1.06)',golden:'contrast(1.1) saturate(1.18) sepia(.06)',dawn:'contrast(1.08) saturate(1.1)',dusk:'contrast(1.12) saturate(1.2) sepia(.08)'})[key]); }catch(e){}
 }
 function startStuka(){
   initAudio();

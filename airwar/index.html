@@ -1,36 +1,36 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hailstorm: Air War</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;0,900;1,400&display=swap" rel="stylesheet">
 <style>
-html,body{margin:0;height:100%;overflow:hidden;background:#000;color:#e9e4d0;font-family:Oswald,Barlow Condensed,Arial Narrow,sans-serif;user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#000;color:#e9e4d0;font-family:Playfair Display,Georgia,serif;user-select:none}
 canvas{display:block}
 .ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:10}
 #loading{background:radial-gradient(ellipse at 50% 42%,#2a2618,#0a0a08);z-index:60}
-#loading h1{font:400 44px Oswald,Barlow Condensed,Arial Narrow,sans-serif;letter-spacing:.3em;margin:0 0 20px;color:#f3ecd6}
-#loadTxt{font:400 15px Oswald,Barlow Condensed,Arial Narrow,sans-serif;letter-spacing:.2em;color:#cfc6a6;text-align:center;max-width:80vw}
+#loading h1{font:400 44px Playfair Display,Georgia,serif;letter-spacing:.3em;margin:0 0 20px;color:#f3ecd6}
+#loadTxt{font:400 15px Playfair Display,Georgia,serif;letter-spacing:.2em;color:#cfc6a6;text-align:center;max-width:80vw}
 #menu{display:none;background:radial-gradient(ellipse at 50% 40%,rgba(30,28,20,.78),rgba(4,4,3,.94));overflow:auto}
-#menu h1{font:400 46px Oswald,Barlow Condensed,Arial Narrow,sans-serif;letter-spacing:.22em;margin:0;color:#f3ecd6}
-#menu .sub{font:400 14px Oswald,Barlow Condensed,Arial Narrow,sans-serif;letter-spacing:.3em;color:#c9a64e;margin:6px 0 22px}
-button.big{font:400 17px Oswald,Barlow Condensed,Arial Narrow,sans-serif;letter-spacing:.16em;padding:13px 34px;margin:6px;color:#ece6d2;border:0;border-left:4px solid #c9a64e;cursor:pointer;background:linear-gradient(180deg,#3a3e36,#1b1e1b);min-width:340px;text-transform:uppercase;clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,12px 100%,0 calc(100% - 12px));transition:.15s}
+#menu h1{font:400 46px Playfair Display,Georgia,serif;letter-spacing:.22em;margin:0;color:#f3ecd6}
+#menu .sub{font:400 14px Playfair Display,Georgia,serif;letter-spacing:.3em;color:#c9a64e;margin:6px 0 22px}
+button.big{font:400 17px Playfair Display,Georgia,serif;letter-spacing:.16em;padding:13px 34px;margin:6px;color:#ece6d2;border:0;border-left:4px solid #c9a64e;cursor:pointer;background:linear-gradient(180deg,#3a3e36,#1b1e1b);min-width:340px;text-transform:uppercase;clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,12px 100%,0 calc(100% - 12px));transition:.15s}
 button.big:hover{background:linear-gradient(180deg,#68603a,#36301a);transform:translateX(4px);border-left-color:#f1d58a;color:#fff}
 .keys{display:grid;grid-template-columns:repeat(4,auto);gap:3px 22px;margin-top:18px;font-size:14px;color:#cfc9b0;max-width:92vw}.keys b{color:#f1d58a;font-weight:600}
 #hud{position:fixed;inset:0;pointer-events:none;z-index:5}
 #dbg{position:absolute;left:14px;top:12px;white-space:pre;font:13px/1.5 Consolas,monospace;color:#e8e0b0;text-shadow:0 1px 2px #000;background:rgba(0,0,0,.35);padding:6px 10px;display:none}
-#msg{position:absolute;left:0;right:0;top:14%;text-align:center;font:400 22px Oswald,Barlow Condensed,Arial Narrow,sans-serif;letter-spacing:.18em;color:#f3ecd6;text-shadow:0 2px 6px #000;opacity:0;transition:opacity .4s}
-#warn{position:absolute;left:0;right:0;bottom:7%;text-align:center;font:400 22px Oswald,Barlow Condensed,Arial Narrow,sans-serif;letter-spacing:.16em;color:#ff8a4a;text-shadow:0 2px 6px #000;opacity:0}
-#dmg{position:absolute;right:18px;top:20%;text-align:right;font:400 15px Oswald,Barlow Condensed,Arial Narrow,sans-serif;letter-spacing:.08em;text-shadow:0 1px 4px #000;line-height:1.6}
-#ammo{position:absolute;right:20px;bottom:18px;text-align:right;font:400 17px Oswald,Barlow Condensed,Arial Narrow,sans-serif;letter-spacing:.1em;color:#f1e6c0;text-shadow:0 1px 4px #000;line-height:1.5}
+#msg{position:absolute;left:0;right:0;top:14%;text-align:center;font:400 22px Playfair Display,Georgia,serif;letter-spacing:.18em;color:#f3ecd6;text-shadow:0 2px 6px #000;opacity:0;transition:opacity .4s}
+#warn{position:absolute;left:0;right:0;bottom:7%;text-align:center;font:400 22px Playfair Display,Georgia,serif;letter-spacing:.16em;color:#ff8a4a;text-shadow:0 2px 6px #000;opacity:0}
+#dmg{position:absolute;right:18px;top:20%;text-align:right;font:400 15px Playfair Display,Georgia,serif;letter-spacing:.08em;text-shadow:0 1px 4px #000;line-height:1.6}
+#ammo{position:absolute;right:20px;bottom:18px;text-align:right;font:400 17px Playfair Display,Georgia,serif;letter-spacing:.1em;color:#f1e6c0;text-shadow:0 1px 4px #000;line-height:1.5}
 #hitm{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:700 38px Arial;color:#ff5a3a;opacity:0;text-shadow:0 0 8px #000}
-#foeMark{position:absolute;display:none;color:#ffd070;font:400 14px Oswald,Barlow Condensed,Arial Narrow,sans-serif;text-shadow:0 1px 3px #000}
+#foeMark{position:absolute;display:none;color:#ffd070;font:400 14px Playfair Display,Georgia,serif;text-shadow:0 1px 3px #000}
 #foeMark.on i{display:block;width:34px;height:34px;border:2px solid #ffd070;box-shadow:0 0 6px #000;margin:0 auto}
 #foeMark.on span{display:block;text-align:center;margin-top:3px}#foeMark.off b{font-size:30px;color:#ff9a50}
 #vigK,#vigR{position:fixed;inset:0;pointer-events:none;opacity:0;z-index:6}
 #vigK{background:radial-gradient(ellipse at 50% 50%,rgba(0,0,0,0) 8%,rgba(0,0,0,.97) 62%)}
 #vigR{background:radial-gradient(ellipse at 50% 50%,rgba(150,0,0,0) 30%,rgba(170,10,0,.85) 100%)}
 #crash{display:none;z-index:20;background:rgba(40,0,0,.55)}
-#crash h1{font:400 48px Oswald,Barlow Condensed,Arial Narrow,sans-serif;letter-spacing:.2em;margin:0;color:#ff6a50}
-#crash p{font:400 18px Oswald,Barlow Condensed,Arial Narrow,sans-serif;letter-spacing:.14em;color:#e8dcc4}
+#crash h1{font:400 48px Playfair Display,Georgia,serif;letter-spacing:.2em;margin:0;color:#ff6a50}
+#crash p{font:400 18px Playfair Display,Georgia,serif;letter-spacing:.14em;color:#e8dcc4}
 </style></head><body>
 <div id="loading" class="ov"><h1>AIR WAR</h1><div id="loadTxt">STARTING...</div></div>
 <div id="menu" class="ov">
@@ -709,7 +709,7 @@ function dial(x,y,r){ pc.fillStyle='#050505'; pc.beginPath(); pc.arc(x,y,r+9,0,7
 const rad=d=>(d-90)*Math.PI/180;
 function ticks(x,y,r,min,max,a0,a1,major,minor,fmt,fs){ for(let v=min;v<=max+1e-6;v+=minor){ const f=(v-min)/(max-min), a=rad(a0+(a1-a0)*f), isM=Math.abs((v-min)/major-Math.round((v-min)/major))<1e-6; pc.strokeStyle='#ebe6d0'; pc.lineWidth=isM?3.5:1.8; pc.beginPath(); const r0=r-(isM?20:11); pc.moveTo(x+Math.cos(a)*r0,y+Math.sin(a)*r0); pc.lineTo(x+Math.cos(a)*(r-4),y+Math.sin(a)*(r-4)); pc.stroke(); if(isM&&fmt){ pc.fillStyle='#ebe6d0'; pc.font='bold '+fs+'px Arial'; pc.textAlign='center'; pc.textBaseline='middle'; pc.fillText(fmt(v),x+Math.cos(a)*(r-40),y+Math.sin(a)*(r-40)); } } }
 function needle(x,y,len,deg,w,col){ pc.save(); pc.translate(x,y); pc.rotate(deg*Math.PI/180); pc.fillStyle=col; pc.beginPath(); pc.moveTo(-w,0); pc.lineTo(0,-len); pc.lineTo(w,0); pc.lineTo(w*0.5,len*0.2); pc.lineTo(-w*0.5,len*0.2); pc.closePath(); pc.fill(); pc.restore(); pc.fillStyle='#222'; pc.beginPath(); pc.arc(x,y,w*1.4,0,7); pc.fill(); }
-function label(t,x,y,sz,col){ pc.fillStyle=col||'#cfc9b0'; pc.font='bold '+sz+'px Arial'; pc.textAlign='center'; pc.textBaseline='middle'; pc.fillText(t,x,y); }
+function label(t,x,y,sz,col){ pc.fillStyle=col||'#cfc9b0'; pc.font='bold '+sz+'px Playfair Display,Georgia,serif'; pc.textAlign='center'; pc.textBaseline='middle'; pc.fillText(t,x,y); }
 function bar(x,y,w,h,f,col,txt,red){ pc.fillStyle='#000'; pc.fillRect(x,y,w,h); pc.fillStyle='#1c1c1a'; pc.fillRect(x+2,y+2,w-4,h-4); pc.fillStyle=col; pc.fillRect(x+2,y+2,(w-4)*clamp(f,0,1),h-4); if(red){ pc.fillStyle='rgba(255,40,30,.7)'; pc.fillRect(x+2+(w-4)*red,y+2,(w-4)*(1-red),h-4); } label(txt,x+w/2,y+h/2+1,15,'#fff'); }
 let lastPanel=0;
 function drawPanel(s,at,tms){

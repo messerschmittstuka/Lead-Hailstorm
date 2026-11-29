@@ -682,7 +682,11 @@ function readInput(s,dt){
   let gx=0,gy=0,gyaw=0; const g=(navigator.getGamepads&&navigator.getGamepads()[0]);
   if(g){ const dz=v=>Math.abs(v)<0.08?0:v; gx=dz(g.axes[0]||0); gy=dz(g.axes[1]||0); gyaw=(g.buttons[7]?g.buttons[7].value:0)-(g.buttons[6]?g.buttons[6].value:0); const th=dz(g.axes[3]||0); throttleCmd=clamp(throttleCmd-th*dt*0.5,0,1); }
   const tr=(cur,target)=>cur+clamp(target-cur,-dt*3.2,dt*3.2);
-  const ex=v=>s.easy?0.45*v+0.55*v*v*v:v; c.roll=tr(c.roll,clamp(kr+ex(clamp(stickX+gx,-1,1)),-1,1)); c.pitch=tr(c.pitch,clamp(kp+ex(clamp(stickY+gy,-1,1)),-1,1)); c.yaw=tr(c.yaw,clamp(ky+gyaw,-1,1));
+  const ex=v=>s.easy?0.45*v+0.55*v*v*v:v; let rIn=clamp(kr+ex(clamp(stickX+gx,-1,1)),-1,1), pIn=clamp(kp+ex(clamp(stickY+gy,-1,1)),-1,1);
+  if(s.easy&&!s.onGround&&s.agl>4&&Math.abs(rIn)>0.02){ // easy: left/right commands a bank (a turn), not a continuous roll
+    const at=attitude(s), bT=rIn*1.05; rIn=clamp(1.7*(bT-at.bank)+0.4*s.w[2],-1,1);
+    pIn=clamp(pIn+clamp(1.4*(1/Math.max(0.35,Math.cos(at.bank))-1)/Math.max(0.5,s.gps),0,0.8),-1,1); }
+  c.roll=tr(c.roll,rIn); c.pitch=tr(c.pitch,pIn); c.yaw=tr(c.yaw,clamp(ky+gyaw,-1,1));
   if(keys.ShiftLeft||keys.ShiftRight) throttleCmd=Math.min(1,throttleCmd+dt*0.4); if(keys.ControlLeft||keys.ControlRight) throttleCmd=Math.max(0,throttleCmd-dt*0.4);
   s.thr+=clamp(throttleCmd-s.thr,-dt*1.6,dt*1.6);
   if(keys.KeyR) s.rpmL=Math.min(1,s.rpmL+dt*0.3); if(keys.KeyF) s.rpmL=Math.max(0,s.rpmL-dt*0.3);

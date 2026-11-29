@@ -42,7 +42,7 @@ button.big:hover{background:linear-gradient(180deg,#68603a,#36301a);transform:tr
   <button id="btnCold" class="big">Cold start on the runway</button>
   <button id="btnAir" class="big">Start in the air (1500 m)</button>
   <button id="btnAssist" class="big">ENGINE: ASSISTED</button>
-  <button id="btnEasy" class="big">FLIGHT: EASY</button>
+  <button id="btnEasy" class="big">FLIGHT: ARCADE</button>
   <button class="big" onclick="location.href='../'">Back to Hailstorm</button>
   <div class="keys">
     <span><b>Mouse</b> stick (click to capture)</span><span><b>W / S</b> push / pull</span><span><b>A / D</b> roll</span><span><b>Q / E</b> rudder</span>
@@ -50,7 +50,7 @@ button.big:hover{background:linear-gradient(180deg,#68603a,#36301a);transform:tr
     <span><b>G</b> gear</span><span><b>V / B</b> flaps</span><span><b>Space</b> brakes</span><span><b>P</b> parking brake</span>
     <span><b>Enter</b> starter</span><span><b>C</b> change view</span><span><b>Arrows</b> look</span>
     <span><b>O</b> magnetos</span><span><b>K</b> primer</span><span><b>T</b> fuel tank</span><span><b>J</b> emergency boost</span>
-    <span><b>, / .</b> mixture</span><span><b>[ / ]</b> radiator</span><span><b>F3</b> engine assist</span><span><b>H</b> easy flight</span><span><b>M</b> mixture cut-off</span>
+    <span><b>, / .</b> mixture</span><span><b>[ / ]</b> radiator</span><span><b>F3</b> engine assist</span><span><b>H</b> arcade / realistic flight</span><span><b>M</b> mixture cut-off</span>
     <span><b>Mouse 1 / L</b> fire guns</span><span><b>U</b> bail out</span>
     <span><b>F1</b> debug</span><span><b>F2</b> units</span><span><b>I</b> invert mouse Y</span><span><b>Y</b> restart</span>
   </div>
@@ -82,7 +82,7 @@ function qnorm(q){ const l=Math.hypot(q[0],q[1],q[2],q[3])||1; return [q[0]/l,q[
 const atmos=alt=>1.225*Math.pow(Math.max(0.15,1-2.2558e-5*alt),4.2559);
 
 const SPITFIRE={
-  id:'spitfire', name:'Supermarine Spitfire Mk Vb',
+  id:'spitfire', name:'Supermarine Spitfire Mk Vb', arc:{vmin:54,vmax:152,rollRate:3.1,turn:2.45,pitch:0.9,climb:0.17,dive:1.35,hv:0.15},
   S:22.5, b:11.2, c:2.06, mEmpty:2620, fuelMax:270, tankMax:[150,120], carb:true, rpmLo:1800, rpmHi:3000, I:[7200,11000,5600],
   CL0:0.12, CLa:5.1, aStall:15.5, aStallN:10.5, CD0:0.0126, k:0.072,
   Cma:-1.1, Cmq:-16, Cmde:1.25, Cnb:0.14, Cnr:-0.28, Cndr:0.075, Clb:0.05, Clp:-0.5, Clr:0.12, Clda:0.07, CYb:0.7,
@@ -110,7 +110,7 @@ const SPITFIRE={
     {name:'.303 R2',pos:[3.3,-0.05,-0.5],kind:'mg',rps:19,ammo:350,dmg:6,mv:745,inc:0.2,conv:230,spread:0.002,jam:0.0003}]
 };
 const BF109={
-  id:'bf109', name:'Messerschmitt Bf 109 F-4',
+  id:'bf109', name:'Messerschmitt Bf 109 F-4', arc:{vmin:62,vmax:165,rollRate:2.6,turn:2.15,pitch:0.78,climb:0.22,dive:1.6,hv:0.55},
   S:16.4, b:9.92, c:1.74, mEmpty:2150, fuelMax:290, tankMax:[170,120], carb:false, rpmLo:1600, rpmHi:2500, I:[5300,8000,4100],
   CL0:0.12, CLa:4.6, aStall:19, aStallN:11, CD0:0.0140, k:0.068,
   Cma:-1.0, Cmq:-14, Cmde:1.2, Cnb:0.13, Cnr:-0.25, Cndr:0.07, Clb:0.05, Clp:-0.45, Clr:0.12, Clda:0.075, CYb:0.7,
@@ -145,10 +145,93 @@ function newPlane(spec,o){
     eng:{on:!!o.engineOn,starter:0,rpm:o.engineOn?(o.onGround?spec.idleRpm:spec.maxRpm*0.8):0,cool:o.engineOn?85:15,oilT:o.engineOn?70:15,oilQ:1,oilP:0,cLevel:1,rad:0.4,health:1,P:0,T:0,cutT:0,
       prime:0,det:0,foul:0,starve:0,boost:-6,emT:0,seized:false,oilStarve:0,rough:0,smoke:0,warn:[],leakC:0,leakO:0},
     dmg:{wl:1,wr:1,ail:1,elev:1,rud:1,tail:1}, pilot:{hp:1,wound:0}, fire:0, fireOn:false, leak:[0,0], crew:'aboard', guns:(spec.gunDefs||[]).map(g=>({ammo:g.ammo,jam:false,acc:0,heat:0})), shots:0, hits:0,
-    ctl:{pitch:0,roll:0,yaw:0}, dead:null, t:0, nY:1, V:0, ias:0, alpha:0, beta:0, agl:0, onGround:false, stallWarn:false, stalled:0, hardLanding:0, wheelsDown:true};
+    ctl:{pitch:0,roll:0,yaw:0}, dead:null, t:0, nY:1, V:0, ias:0, alpha:0, beta:0, agl:0, onGround:!!o.onGround, grounded:!!o.onGround, stallWarn:false, stalled:0, hardLanding:0, wheelsDown:true};
   { const fr=s.fuel/spec.fuelMax; s.tanks=[spec.tankMax[0]*fr,spec.tankMax[1]*fr]; }
   if(o.onGround){ const rw=qrot(q,spec.mains[0]); p[1]=(o.groundH||0)-rw[1]-0.02; }
   return s;
+}
+
+
+// ---- arcade flight model (Hailstorm's): A/D command a bank, the bank turns the plane, W/S pitch rate, speed follows engine power, soft stall.
+//      Engine, damage, fire and guns still run on top. Ground handling is kinematic too (roll, steer, rotate, land).
+function arcade(s,env,dt,ctl,E,T,ev,m,rho){
+  const sp=s.spec, D=s.dmg, A=Object.assign({},sp.arc); A.vmin=sp.arc.vmin*(1-0.15*s.flaps);
+  if(!s._arc){ s.spd=vlen(s.v); s._arc=true; if(s.grounded===undefined||s.grounded===null) s.grounded=false; if(!s.grounded) s.grounded=!!s.onGround&&s.spd<A.vmin*1.05&&s.agl<2; }
+  let V=s.spd, q=s.q, crash=null;
+  const gh0=env.ground(s.p[0],s.p[2]);
+  const F=qrot(q,[0,0,-1]), U=qrot(q,[0,1,0]), fx=F[0], fy=F[1], fz=F[2], cp=Math.hypot(fx,fz), sl=Math.max(cp,1e-4);
+  const pitch=Math.asin(clamp(fy,-1,1)), hdg=Math.atan2(fx,-fz);
+  let sx=-fz, sz=fx; { const l=Math.hypot(sx,sz)||1; sx/=l; sz/=l; }
+  const u0x=-sz*fy, u0y=sz*fx-sx*fz, u0z=sx*fy, bank=Math.atan2(U[0]*sx+U[2]*sz, U[0]*u0x+U[1]*u0y+U[2]*u0z);
+  const cdmP=(0.45+0.55*Math.min(D.elev,D.tail)), cdmR=(0.45+0.55*D.ail);
+  const sf=clamp(Math.sqrt(100/Math.max(V,50)),0.75,1.3), mush=clamp((V-42)/38,0.3,1);
+  const ra=mush*cdmR/(1+A.hv*Math.max(0,V-110)/50);
+  const comp=Math.cos(bank)>0?Math.min(0.5,0.2*Math.abs(Math.sin(bank))/Math.max(0.35,Math.cos(bank))):0;
+  let pull=(ctl.pitch*A.pitch*sf*mush*cdmP)+s.trim*0.2*mush+comp; s._comp=comp;
+  pull=clamp(pull,-3.5*G0/Math.max(V,30),7*G0/Math.max(V,30));
+  const rated=E.on&&E.health>0;
+  const thrEff=clamp(E.P/(0.92*sp.Pmax),0,1.08);
+  const target=rated?(A.vmin+4+thrEff*(A.vmax-A.vmin-4)):A.vmin*0.75;
+  const dragK=0.00006*(1+0.6*s.gearPos+0.5*s.flaps+0.004*E.rad*0)*(s.brake>0.3&&!s.grounded?3:1);
+  const vlof=A.vmin*1.04;
+  if(s.grounded){
+    const belly=s.gearPos<0.85, cpnt=belly?sp.belly[0]:sp.mains[0];
+    const steer=clamp(ctl.yaw+0.9*ctl.roll,-1,1), nh=hdg+steer*0.6*(1-sstep(25,70,V))*clamp(V/5,0,1)*dt;
+    const rest=Math.atan2(sp.tail[1]-sp.mains[0][1],sp.tail[2]-sp.mains[0][2]);
+    let tg=belly?0:rest*(1-sstep(8,32,V));
+    if(V>vlof*0.8&&!belly) tg+=Math.max(0,ctl.pitch)*0.42*sstep(vlof*0.8,vlof,V);
+    const npit=pitch+clamp(tg-pitch,-0.6*dt,0.6*dt);
+    const mur=env.surf?env.surf(s.p[0],s.p[2]):0.04;
+    let ds=(E.T||0)/m-dragK*V*V-G0*(mur+(belly?0.7:0))*(V>0.05?1:0);
+    const brk=s.park?1:s.brake; if(brk>0&&V>0) ds-=brk*(s.park?25:6);
+    if(V<0.4&&ds<0) ds=-V/dt; V=Math.max(0,V+ds*dt);
+    q=qnorm(qmul(qaxis([0,1,0],-nh),qaxis([1,0,0],npit)));
+    const hf=[Math.sin(nh),0,-Math.cos(nh)];
+    const px=s.p[0]+hf[0]*V*dt, pz=s.p[2]+hf[2]*V*dt, gh=env.ground(px,pz), rw=qrot(q,cpnt);
+    s.p=[px,gh-rw[1]+(belly?0:0),pz]; s.v=[hf[0]*V,0,hf[2]*V]; s.q=q; s.onGround=true;
+    if(V>=vlof&&npit>0.07&&ctl.pitch>0.1){ s.grounded=false; const f2=qrot(q,[0,0,-1]); s.v=vmul(f2,V); s.onGround=false; ev('LIFTOFF'); }
+    s.w=[0,0,0];
+  } else {
+    // the controls go soft when slow and sag with damage; a shot-up wing drops
+    const bankTurn=(U[0]*(-fz)+U[2]*fx)*2.0*G0*A.turn/Math.max(V,40);
+    const dw=(1-D.wl)+(1-D.wr);
+    let wp=-Math.abs(Math.sin(bank))*0.2+Math.min(0,U[1])*0.25-dw*0.12;
+    const stalled=V<A.vmin, warn=V<A.vmin+7&&!s.onGround;
+    if(stalled) wp-=0.7*Math.min(1,(A.vmin-V)/12+0.3);
+    const ceil=s.p[1]>6200?1:0; if(ceil) wp-=sstep(6200,7000,s.p[1])*1.2;
+    let roll=0; if(Math.cos(bank)>0) roll=clamp((clamp(ctl.roll,-1,1)*1.05-bank)*A.rollRate,-3.4,3.4)*ra;
+    else if(Math.abs(ctl.pitch)<0.3&&Math.abs(pitch)<0.6) roll=clamp(-bank*A.rollRate,-3.4,3.4)*ra;
+    roll+=(D.wl-D.wr)*0.5;
+    let nq=qmul(q,qaxis([0,0,1],-roll*dt)); nq=qmul(nq,qaxis([1,0,0],pull*dt));
+    nq=qmul(qaxis([0,1,0],-bankTurn*dt),nq);
+    const w=clamp(sl*3,0,1); if(w>0.01) nq=qmul(qaxis([-fz/sl,0,fx/sl],wp*dt*w),nq);
+    q=qnorm(nq); s.q=q;
+    const F2=qrot(q,[0,0,-1]);
+    const ds=(pitch>-0.1?(target-V)*A.climb:(target-V)*0.05)-G0*Math.sin(pitch)*A.dive-dragK*V*V-Math.abs(pull)*V*0.05-Math.abs(Math.sin(bank))*V*0.012;
+    V=clamp(V+ds*dt,A.vmin*0.7,A.vmax+30);
+    s.v=vmul(F2,V); s.p=[s.p[0]+s.v[0]*dt,s.p[1]+s.v[1]*dt,s.p[2]+s.v[2]*dt];
+    s.w=[pull,-bankTurn*U[1],-roll];
+    s._pull=pull; s._bt=bankTurn;
+    // touch-down
+    const belly=s.gearPos<0.85, rw=qrot(q,belly?sp.belly[0]:sp.mains[0]), gh=env.ground(s.p[0],s.p[2]);
+    if(s.p[1]+rw[1]<=gh){
+      const sink=-s.v[1], pit2=Math.asin(clamp(F2[1],-1,1));
+      if(!belly&&sink>sp.maxSink*1.4) crash='GEAR COLLAPSED ON HARD LANDING';
+      else if(belly&&sink>4.5) crash='CRASH LANDING';
+      else if(Math.abs(bank)>0.5) crash='CRASHED: WING STRUCK THE GROUND';
+      else if(pit2<-0.3&&V>25) crash='CRASHED NOSE FIRST';
+      else { s.grounded=true; s.onGround=true; if(sink>3) s.hardLanding=Math.max(s.hardLanding,sink); ev('TOUCHDOWN'); const hf=Math.hypot(s.v[0],s.v[2]); V=hf; s.v=[s.v[0],0,s.v[2]]; s.p[1]=gh-rw[1]; }
+    } else s.onGround=false;
+  }
+  s.spd=V;
+  if(env.hitsObstacle&&env.hitsObstacle(s.p)) crash=crash||'CRASHED INTO AN OBSTACLE';
+  const F3=qrot(s.q,[0,0,-1]), U3=qrot(s.q,[0,1,0]);
+  const pl=s.grounded?0:(s._pull||0)-(s._comp||0), bt=s.grounded?0:(s._bt||0);
+  s.V=V; s.ias=V*Math.sqrt(rho/1.225); s.alpha=0.06; s.beta=0;
+  s.stalled=(!s.grounded&&V<A.vmin)?1:0; s.stallWarn=!s.grounded&&V<A.vmin+7;
+  s.nY=s.grounded?1:U3[1]+(pl*V+Math.abs(bt)*V*Math.sqrt(Math.max(0,1-U3[1]*U3[1]))/A.turn)/G0;
+  s.gps=A.pitch*clamp(Math.sqrt(100/Math.max(V,50)),0.75,1.3)*clamp((V-42)/38,0.3,1)*V/G0;
+  return crash;
 }
 
 function groundNormal(env,x,z){ const hx=(env.ground(x+1.5,z)-env.ground(x-1.5,z))/3, hz=(env.ground(x,z+1.5)-env.ground(x,z-1.5))/3; return vnorm([-hx,1,-hz]); }
@@ -258,6 +341,8 @@ function step(s,env,dt){
     warn.push('FIRE');
   }
   if(s.pilot.hp<=0&&!s.pilotDown){ s.pilotDown=true; ev('PILOT KILLED'); }
+  if(s.easy){ const cr=arcade(s,env,dt,ctl,E,T,ev,m,rho); if(cr||s.dead) { s.dead=s.dead||cr; s.w=[0,0,0]; } return; }
+  s._arc=false;
   // --- aerodynamics
   const A=Math.PI*(sp.propD/2)**2, slip=T>0?0.6*2*T/(rho*A):0, qT=0.5*rho*(V*V+slip);
   const Ae=Math.pow(Math.min(1,sp.Qref/Math.max(qT,300)),1.5), Aa=Math.min(1,sp.Qref*0.9/Math.max(qb,300)), Ar=Math.min(1,sp.Qref*1.2/Math.max(qT,300));
@@ -437,11 +522,26 @@ function aiThink(me,tgt,ai,dt){
   const kas=me.ias*3.6; if(kas<300) gmax=Math.min(gmax,1.2+(kas-180)/60); if(kas<190) gmax=1;
   const gPerStick=clamp(me.gps||8,2,40);
   // --- turn the direction into stick: roll the lift vector toward it, then pull
+  if(me.easy){
+    // arcade flight: bank toward the target's heading (the bank turns the plane), pitch toward its elevation
+    const dw=qrot(me.q,d), hd=Math.atan2(dw[0],-dw[2]); let herr=hd-att.heading; while(herr>Math.PI) herr-=2*Math.PI; while(herr<-Math.PI) herr+=2*Math.PI;
+    const el=Math.atan2(dw[1],Math.hypot(dw[0],dw[2]));
+    let bankT=clamp(herr*2.2,-1.05,1.05), pitchT=clamp(el*1.1,-0.7,0.8);
+    if(Math.abs(herr)>2.0&&pitchT<0.05) pitchT=0.05;
+    if(mode==='recover') { bankT=clamp(bankT,-0.5,0.5); pitchT=Math.min(pitchT,-0.05); }
+    if(avoid){ bankT=0; pitchT=me.stallWarn?0:0.3; }
+    const kasE=me.ias*3.6; if(kasE<260&&mode!=='recover') pitchT=Math.min(pitchT,0.1);
+    if(me.stallWarn) pitchT=Math.min(pitchT,-0.1);
+    pitchT=Math.min(pitchT,(Math.abs(att.bank)>0.9?0.5:0.9));
+    const stickV=clamp(1.7*(pitchT-att.pitch)*Math.max(me.V,50)/(gPerStick*9.81),-0.8,1);
+    c.roll=tr(c.roll,clamp(bankT/1.05,-1,1),4); c.pitch=tr(c.pitch,stickV,5); c.yaw=tr(c.yaw,0,3);
+  } else {
   const theta=Math.acos(clamp(-d[2],-1,1)); let phi=Math.atan2(d[0],d[1]);
-  if(avoid){ c.roll=tr(c.roll,clamp(-2.2*att.bank-0.4*me.w[2]*0,-1,1),4); const ph=att.pitch; { const want=me.stallWarn?0.12:clamp(0.3-0.06*vel[1],0,Math.min(Math.abs(att.bank)<1.0?1:0.4,6/gPerStick)); c.pitch=tr(c.pitch,want,want<c.pitch?10:3); } c.yaw=tr(c.yaw,0,3); me.thr+=clamp(1-me.thr,-dt,dt); return; }
+  if(avoid){ c.roll=tr(c.roll,me.easy?0:clamp(-2.2*att.bank-0.4*me.w[2]*0,-1,1),4); const ph=att.pitch; { const want=me.stallWarn?0.12:clamp(0.3-0.06*vel[1],0,Math.min(Math.abs(att.bank)<1.0?1:0.4,6/gPerStick)); c.pitch=tr(c.pitch,want,want<c.pitch?10:3); } c.yaw=tr(c.yaw,0,3); me.thr+=clamp(1-me.thr,-dt,dt); return; }
   if(Math.abs(phi)>1.8){ phi=phi-Math.sign(phi)*Math.PI; pullScale=-0.6; }       // don't go inverted near the ground: push instead
   const bankT=clamp(att.bank+phi,-1.35,1.35), phiE=bankT-att.bank;
   let rollCmd=clamp(1.7*phiE+0.4*me.w[2],-1,1); if(theta<0.035) rollCmd=clamp(2.5*d[0]+0.4*me.w[2],-0.4,0.4);
+  if(me.easy){ rollCmd=clamp(bankT/1.05,-1,1); if(theta<0.035) rollCmd=clamp(att.bank/1.05+2.5*d[0],-0.5,0.5); }
   const Vs=Math.max(me.V,60), wdMax=Math.min(gmax,7)*9.81/Vs, cosf=Math.abs(phi)<1.2?Math.cos(phi):0.12;
   let wd=clamp(2.0*theta*cosf,0,wdMax)*(pullScale<0?-0.6:1); if(theta<0.05) wd=clamp(d[1]*3,-0.25,0.25);
   let pull=clamp(((Math.abs(wd)*Vs/9.81)*Math.sign(wd)+0.4)/gPerStick*1.0+0.5*(wd-me.w[0]),-0.8,1);
@@ -452,6 +552,7 @@ function aiThink(me,tgt,ai,dt){
   if(me.alpha>sp.aStall*0.0174533*0.82) pull=Math.min(pull,0.3);
   const yawCmd=clamp(2.5*me.beta+(theta<0.1?2.0*d[0]:0),-0.6,0.6);
   c.roll=tr(c.roll,rollCmd,3.6); c.pitch=tr(c.pitch,pull,pull<c.pitch?10:3.2); c.yaw=tr(c.yaw,yawCmd,3);
+  }
   me.thr+=clamp(thr-me.thr,-dt*0.8,dt*0.8);
   if(me.p[1]>me.spec.critAlt+2500) me.thr=Math.min(me.thr,1);
   // --- guns: short bursts when the lead point is on the nose
@@ -665,7 +766,7 @@ const kd=e=>{ keys[e.code]=true; if(!started||paused) return; const s=S; if(!s) 
     case 'KeyY': resetFlight(window.__mode||'runway'); break;
     case 'F1': e.preventDefault(); $('dbg').style.display=$('dbg').style.display==='none'?'block':'none'; break;
     case 'F2': e.preventDefault(); IMP.on=!IMP.on; msg(IMP.on?'IMPERIAL UNITS':'METRIC UNITS'); break;
-    case 'KeyH': window.__easy=!(window.__easy!==false); s.easy=window.__easy; msg(s.easy?'EASY FLIGHT ON':'REALISTIC FLIGHT'); break;
+    case 'KeyH': window.__easy=!(window.__easy!==false); s.easy=window.__easy; msg(s.easy?'ARCADE FLIGHT ON':'REALISTIC FLIGHT (RIGID BODY)'); break;
     case 'KeyI': invertY=!invertY; msg(invertY?'MOUSE Y INVERTED':'MOUSE Y NORMAL'); break;
     case 'KeyN': mouseStick=!mouseStick; stickX=stickY=0; msg(mouseStick?'MOUSE STICK ON':'MOUSE STICK OFF'); break;
   } if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) e.preventDefault(); };
@@ -683,9 +784,6 @@ function readInput(s,dt){
   if(g){ const dz=v=>Math.abs(v)<0.08?0:v; gx=dz(g.axes[0]||0); gy=dz(g.axes[1]||0); gyaw=(g.buttons[7]?g.buttons[7].value:0)-(g.buttons[6]?g.buttons[6].value:0); const th=dz(g.axes[3]||0); throttleCmd=clamp(throttleCmd-th*dt*0.5,0,1); }
   const tr=(cur,target)=>cur+clamp(target-cur,-dt*3.2,dt*3.2);
   const ex=v=>s.easy?0.45*v+0.55*v*v*v:v; let rIn=clamp(kr+ex(clamp(stickX+gx,-1,1)),-1,1), pIn=clamp(kp+ex(clamp(stickY+gy,-1,1)),-1,1);
-  if(s.easy&&!s.onGround&&s.agl>4&&Math.abs(rIn)>0.02){ // easy: left/right commands a bank (a turn), not a continuous roll
-    const at=attitude(s), bT=rIn*1.05; rIn=clamp(1.7*(bT-at.bank)+0.4*s.w[2],-1,1);
-    pIn=clamp(pIn+clamp(1.4*(1/Math.max(0.35,Math.cos(at.bank))-1)/Math.max(0.5,s.gps),0,0.8),-1,1); }
   c.roll=tr(c.roll,rIn); c.pitch=tr(c.pitch,pIn); c.yaw=tr(c.yaw,clamp(ky+gyaw,-1,1));
   if(keys.ShiftLeft||keys.ShiftRight) throttleCmd=Math.min(1,throttleCmd+dt*0.4); if(keys.ControlLeft||keys.ControlRight) throttleCmd=Math.max(0,throttleCmd-dt*0.4);
   s.thr+=clamp(throttleCmd-s.thr,-dt*1.6,dt*1.6);
@@ -886,7 +984,7 @@ function begin(mode){ initAudio(); if(AC&&AC.state==='suspended') AC.resume(); r
 $('btnDog').onclick=()=>begin('dog'); $('btnSkill').onclick=()=>{ skillIdx=(skillIdx+1)%SKILLS.length; $('btnSkill').textContent='ENEMY SKILL: '+SKILLS[skillIdx][0]; };
 $('btnRunway').onclick=()=>begin('runway'); $('btnCold').onclick=()=>begin('cold'); $('btnAir').onclick=()=>begin('air');
 $('btnAssist').onclick=()=>{ window.__assist=!(window.__assist!==false); $('btnAssist').textContent='ENGINE: '+(window.__assist?'ASSISTED':'MANUAL'); };
-$('btnEasy').onclick=()=>{ window.__easy=!(window.__easy!==false); $('btnEasy').textContent='FLIGHT: '+(window.__easy?'EASY':'REALISTIC'); };
+$('btnEasy').onclick=()=>{ window.__easy=!(window.__easy!==false); $('btnEasy').textContent='FLIGHT: '+(window.__easy?'ARCADE':'REALISTIC'); };
 $('resumeBtn').onclick=()=>{ initAudio(); paused=false; $('menu').style.display='none'; try{ renderer.domElement.requestPointerLock(); }catch(e){} };
 $('btnRestart').onclick=()=>begin(window.__mode||'runway');
 (async()=>{ const set=t=>{ $('loadTxt').textContent=t; };

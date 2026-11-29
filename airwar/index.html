@@ -41,7 +41,7 @@ button.big:hover{background:linear-gradient(180deg,#68603a,#36301a);transform:tr
   <button id="btnRunway" class="big">Takeoff from the runway</button>
   <button id="btnCold" class="big">Cold start on the runway</button>
   <button id="btnAir" class="big">Start in the air (1500 m)</button>
-  <button id="btnAssist" class="big">ENGINE: MANUAL</button>
+  <button id="btnAssist" class="big">ENGINE: ASSISTED</button>
   <button id="btnEasy" class="big">FLIGHT: EASY</button>
   <button class="big" onclick="location.href='../'">Back to Hailstorm</button>
   <div class="keys">
@@ -840,7 +840,7 @@ function resetFlight(mode){
   if(mode==='air'||mode==='dog') o={x:0,y:mode==='dog'?2200:1500,z:2200,speed:105,heading:0,engineOn:true,thr:0.6,gear:0,fuel:0.9};
   else if(mode==='cold') o={x:0,y:0,z:AF.hl-60,onGround:true,heading:0,engineOn:false,thr:0,fuel:0.9,park:true,rad:1};
   else o={x:0,y:0,z:AF.hl-60,onGround:true,heading:0,engineOn:true,thr:0,fuel:0.9,park:true,rad:1};
-  if(mode==='air'||mode==='dog') o.rad=0.7; o.assist=!!window.__assist; o.easy=window.__easy!==false;
+  if(mode==='air'||mode==='dog') o.rad=0.7; o.assist=window.__assist!==false; o.easy=window.__easy!==false;
   S=newPlane(SPITFIRE,o); if(mode==='cold'){ S.eng.oilT=14; S.eng.cool=14; }
   combatReset(mode); if(mode==='air'||mode==='dog'){ S.eng.rpm=2500; S.rpmL=0.75; S.trim=0.05; } throttleCmd=S.thr; stickX=stickY=0; $('crash').style.display='none'; delete $('crash').dataset.shown; S.exploded=false;
   msg(mode==='dog'?'BF 109 INBOUND - MOUSE BUTTON OR L TO FIRE':mode==='air'?'AIRBORNE':mode==='cold'?'COLD START: O MAGNETOS - K PRIME x2 - THROTTLE LOW - ENTER STARTER':'RELEASE PARKING BRAKE (P) - FULL THROTTLE (SHIFT) - STEER WITH RUDDER (Q/E)',5);
@@ -885,7 +885,7 @@ document.addEventListener('pointerlockchange',()=>{ if(document.pointerLockEleme
 function begin(mode){ initAudio(); if(AC&&AC.state==='suspended') AC.resume(); resetFlight(mode); started=true; paused=false; $('menu').style.display='none'; try{ renderer.domElement.requestPointerLock(); }catch(e){} }
 $('btnDog').onclick=()=>begin('dog'); $('btnSkill').onclick=()=>{ skillIdx=(skillIdx+1)%SKILLS.length; $('btnSkill').textContent='ENEMY SKILL: '+SKILLS[skillIdx][0]; };
 $('btnRunway').onclick=()=>begin('runway'); $('btnCold').onclick=()=>begin('cold'); $('btnAir').onclick=()=>begin('air');
-$('btnAssist').onclick=()=>{ window.__assist=!window.__assist; $('btnAssist').textContent='ENGINE: '+(window.__assist?'ASSISTED':'MANUAL'); };
+$('btnAssist').onclick=()=>{ window.__assist=!(window.__assist!==false); $('btnAssist').textContent='ENGINE: '+(window.__assist?'ASSISTED':'MANUAL'); };
 $('btnEasy').onclick=()=>{ window.__easy=!(window.__easy!==false); $('btnEasy').textContent='FLIGHT: '+(window.__easy?'EASY':'REALISTIC'); };
 $('resumeBtn').onclick=()=>{ initAudio(); paused=false; $('menu').style.display='none'; try{ renderer.domElement.requestPointerLock(); }catch(e){} };
 $('btnRestart').onclick=()=>begin(window.__mode||'runway');

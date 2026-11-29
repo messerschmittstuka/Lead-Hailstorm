@@ -54,6 +54,8 @@ button.big:hover{background:linear-gradient(180deg,#68603a,#36301a);transform:tr
   <h1 id="menuTitle">AIR WAR</h1><div class="sub">HAILSTORM DLC - SPITFIRE Mk Vb</div>
   <button id="resumeBtn" class="big" style="display:none">RESUME</button>
   <button id="btnDog" class="big" style="border-left-color:#e0603a">Dogfight: Spitfire vs Bf 109</button>
+  <button id="btnSweep" class="big" style="border-left-color:#e0603a">Fighter sweep: 4 enemies + wingman</button>
+  <button id="btnScramble" class="big" style="border-left-color:#e0603a">Scramble: 3 waves + wingman</button>
   <button id="btnSkill" class="big">ENEMY SKILL: REGULAR</button>
   <button id="btnRunway" class="big">Takeoff from the runway</button>
   <button id="btnCold" class="big">Cold start on the runway</button>
@@ -464,7 +466,9 @@ function segHit(pl,p0,p1){
   return best;
 }
 // what a hit breaks. returns a short label for the hit marker
+let DMG_SCALE=0.75;
 function applyHit(s,z,dmg,o){
+  dmg*=DMG_SCALE;
   const E=s.eng, D=s.dmg, he=!!o.he, inc=!!o.inc; let note=z.id;
   const startFire=p=>{ if(!s.fireOn&&rand()<p){ s.fireOn=true; s.fire=Math.max(s.fire,0.05); s.events.push('FIRE!'); } };
   switch(z.kind){
@@ -575,7 +579,7 @@ function aiThink(me,tgt,ai,dt){
   // --- guns: short bursts when the lead point is on the nose
   ai.rest-=dt; if(ai.burst>0) ai.burst-=dt;
   const err=Math.hypot(aimB[0],aimB[1])/Math.max(1,-aimB[2]);
-  if(mode==='attack'&&alive&&-aimB[2]>0&&R<700*(0.6+0.5*sk)&&err<0.02+0.012*(1-sk)+R*0.00003&&ai.rest<=0){ ai.burst=0.5+Math.random()*0.7; ai.rest=1.2+Math.random()*(2-sk); }
+  if(mode==='attack'&&alive&&-aimB[2]>0&&R<900*(0.6+0.5*sk)&&err<0.045+0.02*(1-sk)+R*0.00005&&ai.rest<=0){ ai.burst=0.7+Math.random()*0.9; ai.rest=0.8+Math.random()*(1.6-sk); }
   ai.fire=ai.burst>0&&-aimB[2]>0&&err<0.05;
 }
 //={newAI,aiThink};
@@ -866,10 +870,15 @@ function noiseBurst(vol,f,dur,q){ if(!AC||!au.m||!au.nb) return; const src=AC.cr
 function makeFoeVis(spec){ const g=new THREE.Group(), root=GLBROOT[spec.glb]; let prop=null;
   if(root){ const c=root.clone(true), toProp=[]; c.traverse(o=>{ if(o.name==='fighter_prop') toProp.push(o); }); prop=new THREE.Group(); prop.position.set(spec.hub[0],spec.hub[1],0); g.add(prop); for(const o of toProp){ o.removeFromParent(); o.position.set(-spec.hub[0],-spec.hub[1],0); prop.add(o); } g.add(c); }
   scene.add(g); return {group:g,prop,acc:[0,0,0],deadT:0,exploded:false}; }
-function spawnFoe(){ const p=S.p, att=attitude(S), ang=att.heading+rnd(1.6), R=1500+Math.random()*500, x=p[0]+Math.sin(ang)*R, z=p[2]-Math.cos(ang)*R;
+function spawnFoe(k,n){ k=k||0; const p=S.p, att=attitude(S), ang=att.heading+rnd(1.6)+(n>1?(k-(n-1)/2)*0.28:0), R=1500+Math.random()*500+(n>1?k*120:0), x=p[0]+Math.sin(ang)*R, z=p[2]-Math.cos(ang)*R;
   const y=Math.max(terrH(x,z)+700,p[1]+rnd(500)), h=Math.atan2(p[0]-x,-(p[2]-z))+rnd(0.9);
   const s=newPlane(BF109,{x,y,z,heading:h,speed:130,engineOn:true,thr:1,gear:0,assist:true,fuel:0.8}); s.rpmL=1; s.mag=true; s.eng.rpm=2000;
   const sk=Math.min(0.95,SKILLS[skillIdx][1]+waveN*0.05); foes.push({s,ai:newAI(sk),vis:makeFoeVis(BF109),counted:false,pilot:null,t:0}); }
+let mission=null;
+const MISSIONS={ dog:{name:'DOGFIGHT',waves:null}, sweep:{name:'FIGHTER SWEEP',waves:[4],wing:true}, scramble:{name:'SCRAMBLE',waves:[2,3,4],wing:true} };
+function spawnWave(){ const n=mission.waves[mission.idx]; for(let i=0;i<n;i++) spawnFoe(i,n); msg(mission.waves.length>1?'WAVE '+(mission.idx+1)+' OF '+mission.waves.length+' - '+n+' ENEMY':n+' ENEMY FIGHTERS',3); }
+function spawnWing(){ const s=newPlane(SPITFIRE,{x:S.p[0]+170,y:S.p[1]+15,z:S.p[2]+90,heading:attitude(S).heading,speed:Math.max(105,S.V),engineOn:true,thr:0.9,gear:0,assist:true,fuel:0.8}); s.rpmL=1; s.mag=true; s.eng.rpm=2200; foes.push({s,ai:newAI(0.7),vis:makeFoeVis(SPITFIRE),counted:false,pilot:null,t:0,ally:true}); }
+function tgtFor(f){ let best=null,bd=1e18; const cand=f.ally?foes.filter(g=>!g.ally):[{s:S},...foes.filter(g=>g.ally)]; for(const g of cand){ const t=g.s; if(!t||t.dead||t.removed||t.crew!=='aboard') continue; const d=(t.p[0]-f.s.p[0])**2+(t.p[1]-f.s.p[1])**2+(t.p[2]-f.s.p[2])**2; if(d<bd){ bd=d; best=t; } } return best; }
 function clearCombat(){ for(const f of foes){ scene.remove(f.vis.group); if(f.pilot){ scene.remove(f.pilot.g); } } foes.length=0; bullets.length=0; if(bail&&bail.g) scene.remove(bail.g); bail=null; for(const pool of [PN,PA]) for(const sp of pool.a){ sp.userData.life=0; sp.visible=false; } ac.visible=true; }
 // ---- parachutes
 function makeChutist(p,v){ const g=new THREE.Group(), body=new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.2,1.3,8),new THREE.MeshLambertMaterial({color:0x4a4f3a})); g.add(body); const head=new THREE.Mesh(new THREE.SphereGeometry(0.17,8,6),new THREE.MeshLambertMaterial({color:0x8a6a50})); head.position.y=0.8; g.add(head);
@@ -890,13 +899,13 @@ function playerBail(){ const s=S; if(!s||s.dead||s.crew!=='aboard'||bail||!start
   if(s.V>155&&Math.random()<(s.V-155)/70){ s.crew='bailed'; s.pilot.hp=0; endShow('KILLED','You hit the tail bailing out at '+Math.round(s.V*3.6)+' km/h. Slow down first.'); return; }
   s.crew='bailed'; s.ctl.pitch=s.ctl.roll=s.ctl.yaw=0; const up=qrot(s.q,[0,1,0]); bail=makeChutist([s.p[0]+up[0]*1.2,s.p[1]+up[1]*1.2,s.p[2]+up[2]*1.2],[s.v[0]*0.7+up[0]*5,s.v[1]*0.7+up[1]*5,s.v[2]*0.7+up[2]*5]); msg('BAILED OUT - CHUTE IN 2 SECONDS',3); noiseBurst(0.5,700,0.35,0.5); cockpit.visible=false; }
 // ---- end screens
-function endShow(title,why){ if(endShown) return; endShown=true; $('crash').querySelector('h1').textContent=title; $('crashWhy').textContent=why+(gameMode==='dog'?'    KILLS: '+kills:''); $('crash').style.display='flex'; $('hud').style.opacity=0.0; try{ document.exitPointerLock(); }catch(e){} }
+function endShow(title,why){ if(endShown) return; endShown=true; $('crash').querySelector('h1').textContent=title; $('crashWhy').textContent=why+(gameMode!=='free'?'    KILLS: '+kills:''); $('crash').style.display='flex'; $('hud').style.opacity=0.0; try{ document.exitPointerLock(); }catch(e){} }
 // ---- starting / clearing a fight
-function combatReset(mode){ clearCombat(); gameMode=mode==='dog'?'dog':'free'; kills=0; waveN=0; stepN=0; gS=0; gLoc=0; endT=0; endShown=false; hitFlash=hurtFlash=fireVig=0; bullets.length=0; $('hud').style.opacity=1; $('crash').querySelector('h1').textContent='LOST'; if(gameMode==='dog') spawnFoe(); nextFoeAt=0; }
+function combatReset(mode){ clearCombat(); gameMode=MISSIONS[mode]?mode:'free'; mission=null; kills=0; waveN=0; stepN=0; gS=0; gLoc=0; endT=0; endShown=false; hitFlash=hurtFlash=fireVig=0; bullets.length=0; $('hud').style.opacity=1; $('crash').querySelector('h1').textContent='LOST'; nextFoeAt=0; if(gameMode==='dog') spawnFoe(); else if(MISSIONS[gameMode]){ mission={id:gameMode,idx:0,waves:MISSIONS[gameMode].waves,done:false}; spawnWave(); if(MISSIONS[gameMode].wing) spawnWing(); } }
 const CB={ onHit:(pl,z,b,pt,note)=>{ hitFX(pt,pl===S); if(pl===S){ hurtFlash=1; shake=Math.max(shake,0.035); noiseBurst(0.55,1400,0.14,2); } else if(b.owner===S){ hitFlash=1; noiseBurst(0.2,2200,0.05,2); } }, onGround:p=>groundFX(p) };
 function stepWorld(dt){ stepN++;
-  if(S.crew==='aboard'&&firing&&!S.dead){ const n=fireGuns(S,dt,bullets,S); if(n>0){ gunSndT-=dt; if(gunSndT<=0){ gunSndT=0.06; noiseBurst(0.38,170,0.1,0.7); noiseBurst(0.16,2300,0.04,1); } } } else S.guns.forEach(g=>g.acc=0);
-  for(const f of foes){ if(f.s.removed) continue; if(stepN%4===0) aiThink(f.s,S.crew==='aboard'?S:null,f.ai,dt*4); if(f.ai.fire&&!f.s.dead) fireGuns(f.s,dt,bullets,f.s); else f.s.guns.forEach(g=>g.acc=0); step(f.s,env,dt); f.s.events.length=0; }
+  if(S.crew==='aboard'&&firing&&!S.dead){ const n=fireGuns(S,dt,bullets,S); if(n>0){ shake=Math.max(shake,0.004); { const gd=S.spec.gunDefs[0], wp=vadd(S.p,qrot(S.q,gd.pos)), fw=qrot(S.q,[0,0,-1]); puff(PA,[wp[0]+fw[0]*2,wp[1]+fw[1]*2,wp[2]+fw[2]*2],[S.v[0],S.v[1],S.v[2]],0.9,0.2,0.07,0xffe9a8,0.9,0); } gunSndT-=dt; if(gunSndT<=0){ gunSndT=0.06; noiseBurst(0.38,170,0.1,0.7); noiseBurst(0.16,2300,0.04,1); } } } else S.guns.forEach(g=>g.acc=0);
+  for(const f of foes){ if(f.s.removed) continue; if(stepN%4===0) aiThink(f.s,tgtFor(f),f.ai,dt*4); if(f.ai.fire&&!f.s.dead) fireGuns(f.s,dt,bullets,f.s); else f.s.guns.forEach(g=>g.acc=0); step(f.s,env,dt); f.s.events.length=0; }
   step(S,env,dt); stepBullets(bullets,dt,[S,...foes.filter(f=>!f.s.removed).map(f=>f.s)],env,CB); }
 // ---- per frame: enemy lifecycle, effects, HUD
 const _v3=new THREE.Vector3();
@@ -905,13 +914,16 @@ function combatFrame(dt,tms){ const s=S, qq=new THREE.Quaternion(s.q[0],s.q[1],s
   for(const f of foes){ const fs=f.s, v=f.vis; if(fs.removed) continue; const fq=new THREE.Quaternion(fs.q[0],fs.q[1],fs.q[2],fs.q[3]); v.group.position.set(fs.p[0],fs.p[1],fs.p[2]); v.group.quaternion.copy(fq); f.t+=dt;
     if(v.prop) v.prop.rotation.z+=(fs.eng.rpm*fs.spec.propRatio*Math.PI/30)*dt*(fs.eng.rpm>800?0.12:1);
     planeFX(v,fs,dt,fq);
-    if(!f.counted&&(fs.dead||fs.crew==='bailed')){ f.counted=true; kills++; waveN++; nextFoeAt=tms/1000+7; msg(fs.crew==='bailed'?'ENEMY BAILED OUT - KILL '+kills:'ENEMY DESTROYED - KILL '+kills,3); }
+    if(f.ally&&!f.counted&&(fs.dead||fs.crew==='bailed')){ f.counted=true; msg('WINGMAN DOWN',3); }
+    if(!f.ally&&!f.counted&&(fs.dead||fs.crew==='bailed')){ f.counted=true; kills++; waveN++; nextFoeAt=tms/1000+7; msg(fs.crew==='bailed'?'ENEMY BAILED OUT - KILL '+kills:'ENEMY DESTROYED - KILL '+kills,3); }
     if(fs.crew==='bailed'&&!f.pilot){ f.pilot=makeChutist(fs.p,fs.v); }
     if(f.pilot) stepChutist(f.pilot,dt);
     if(fs.dead&&!v.exploded){ v.exploded=true; v.deadT=0; const boom=/EXPLODED|FAILED|OVERSTRESS|OVERSPEED|CRASHED|GEAR/.test(fs.dead); if(boom){ explode(fs.p,fs.v,1); v.group.visible=false; } else { explode(fs.p,[0,0,0],0.5); } }
     if(fs.dead){ v.deadT+=dt; if(v.group.visible&&v.deadT<45&&Math.random()<dt*14) puff(PN,[fs.p[0]+rnd(3),fs.p[1]+1,fs.p[2]+rnd(3)],[rnd(2),6+Math.random()*4,rnd(2)],2,12,3,0x1a1a1a,0.7,0.1); if(v.deadT>40){ fs.removed=true; v.group.visible=false; } }
     if(!fs.dead&&Math.hypot(fs.p[0]-s.p[0],fs.p[2]-s.p[2])>14000){ fs.removed=true; v.group.visible=false; f.counted=true; nextFoeAt=tms/1000+2; } }
-  if(gameMode==='dog'&&!s.dead&&s.crew==='aboard'&&!foes.some(f=>!f.counted&&!f.s.removed)&&tms/1000>nextFoeAt){ spawnFoe(); msg('NEW CONTACT',2); }
+  if(gameMode==='dog'&&!s.dead&&s.crew==='aboard'&&!foes.some(f=>!f.ally&&!f.counted&&!f.s.removed)&&tms/1000>nextFoeAt){ spawnFoe(); msg('NEW CONTACT',2); }
+  if(mission&&!mission.done&&!s.dead&&s.crew==='aboard'&&!foes.some(f=>!f.ally&&!f.counted&&!f.s.removed)){ if(!mission.wait) mission.wait=tms/1000+5; if(tms/1000>mission.wait){ mission.wait=0; if(mission.idx<mission.waves.length-1){ mission.idx++; spawnWave(); } else { mission.done=true; endShow('MISSION COMPLETE','All enemy fighters destroyed.'+(foes.some(f=>f.ally&&!f.s.dead&&f.s.crew==='aboard')?' Your wingman survived.':'')); } } }
+  for(const b of bullets){ if(b.owner===S||b.near) continue; const dx=b.p[0]-s.p[0], dy=b.p[1]-s.p[1], dz=b.p[2]-s.p[2]; if(dx*dx+dy*dy+dz*dz<225){ b.near=true; noiseBurst(0.3,2800,0.07,3); shake=Math.max(shake,0.012); } }
   // wreck and player explosion
   if(s.dead&&!s.exploded){ s.exploded=true; const boom=/EXPLODED|FAILED|OVERSTRESS|OVERSPEED|CRASHED|GEAR/.test(s.dead); explode(s.p,s.v,1); if(boom) ac.visible=false; }
   if(s.dead&&ac.visible&&Math.random()<dt*14) puff(PN,[s.p[0]+rnd(3),s.p[1]+1,s.p[2]+rnd(3)],[rnd(2),6,rnd(2)],2,12,3,0x1a1a1a,0.7,0.1);
@@ -941,16 +953,16 @@ function combatHUD(tms){ const s=S, E=s.eng, D=s.dmg; let h='';
   const k=IMP.on; $('dflSpd').textContent=Math.round(s.ias*3.6*(k?0.621:1))+(k?' mph':' km/h'); $('dflAlt').textContent=Math.round(s.p[1]*(k?3.281:1))+(k?' ft':' m');
   { const gd=s.nY; const e=$('dflG'); e.textContent=gd.toFixed(1)+' G'; e.style.color=gd>5||gd<-1.5?'#ff8a6a':gd>3.5?'#e0b050':'#f0f3e6'; }
   let ca=0,cm=0,cmax=0,mmax=0; s.spec.gunDefs.forEach((gd,i)=>{ if(gd.kind==='cannon'){ ca+=s.guns[i].ammo; cmax+=gd.ammo; } else { cm+=s.guns[i].ammo; mmax+=gd.ammo; } });
-  $('dflAmmo').innerHTML='THROTTLE '+Math.round(s.thr*100)+'%<br>CANNON '+ca+'<span style="opacity:.5">/'+cmax+'</span> · MG '+cm+'<span style="opacity:.5">/'+mmax+'</span>'+(s.guns.some(g=>g.jam)?' · JAMMED':'')+(gameMode==='dog'?'<br><b>KILLS '+kills+'</b>':'');
+  $('dflAmmo').innerHTML='THROTTLE '+Math.round(s.thr*100)+'%<br>CANNON '+ca+'<span style="opacity:.5">/'+cmax+'</span> · MG '+cm+'<span style="opacity:.5">/'+mmax+'</span>'+(s.guns.some(g=>g.jam)?' · JAMMED':'')+(gameMode!=='free'?'<br><b>KILLS '+kills+'</b>':'');
   $('hpbar').style.width=Math.max(0,s.pilot.hp*100)+'%'; $('hpbar').style.background=s.pilot.hp>0.5?'#cfd8b8':s.pilot.hp>0.25?'#e0b050':'#d0603c';
   { const fr=(ca+cm)/Math.max(1,cmax+mmax); $('stam').style.width=(fr*100)+'%'; $('stam').style.background=fr>0.2?'#cfd8b8':'#e0b050'; }
   { const hm=$('dflHM'); hm.style.opacity=hitFlash.toFixed(2); hm.style.left=$('dflPip').style.left||'50%'; hm.style.top=$('dflPip').style.top||'50%'; }
   const W=innerWidth,H=innerHeight, gd0=s.spec.gunDefs[0];
   { const cv=qrot(s.q,[0,0,-gd0.conv]); _v3.set(s.p[0]+cv[0],s.p[1]+cv[1],s.p[2]+cv[2]).project(camera); const pip=$('dflPip'); if(_v3.z<1&&!s.dead&&!bail){ pip.style.display='block'; pip.style.left=((_v3.x*0.5+0.5)*W)+'px'; pip.style.top=((-_v3.y*0.5+0.5)*H)+'px'; } else pip.style.display='none'; }
-  const mk=$('dflEn'), ld=$('dflLead'), top=$('dflTop'); let best=null,bd=1e9; for(const f of foes){ if(f.s.dead||f.s.removed||f.s.crew!=='aboard') continue; const d=Math.hypot(f.s.p[0]-s.p[0],f.s.p[1]-s.p[1],f.s.p[2]-s.p[2]); if(d<bd){ bd=d; best=f; } }
+  const mk=$('dflEn'), ld=$('dflLead'), top=$('dflTop'); let best=null,bd=1e9; for(const f of foes){ if(f.ally||f.s.dead||f.s.removed||f.s.crew!=='aboard') continue; const d=Math.hypot(f.s.p[0]-s.p[0],f.s.p[1]-s.p[1],f.s.p[2]-s.p[2]); if(d<bd){ bd=d; best=f; } }
   if(!best||s.dead||bail){ mk.style.display='none'; ld.style.display='none'; top.style.display='none'; return; }
   const e=best.s, hpv=100*(0.5*e.eng.health+0.25*Math.min(e.dmg.wl,e.dmg.wr)+0.25*e.pilot.hp);
-  top.style.display='block'; top.innerHTML='BF 109 &middot; '+SKILLS[skillIdx][0]+' PILOT <span id="dflBar"><i style="width:'+Math.max(0,hpv).toFixed(0)+'%"></i></span>';
+  top.style.display='block'; top.innerHTML=(mission?MISSIONS[mission.id].name+(mission.waves.length>1?' &middot; WAVE '+(mission.idx+1)+'/'+mission.waves.length:'')+' &middot; '+foes.filter(f=>!f.ally&&!f.counted&&!f.s.removed).length+' LEFT<br>':'')+'BF 109 &middot; '+SKILLS[skillIdx][0]+' PILOT <span id="dflBar"><i style="width:'+Math.max(0,hpv).toFixed(0)+'%"></i></span>';
   _v3.set(e.p[0],e.p[1],e.p[2]).project(camera); let vx=_v3.x, vy=_v3.y; const behind=_v3.z>1; if(behind){ vx=-vx; vy=-vy; }
   const on=!behind&&Math.abs(vx)<0.94&&Math.abs(vy)<0.9; mk.style.display='block'; mk.className=on?'':'off';
   let sx,sy; if(on){ sx=(vx*0.5+0.5)*W; sy=(-vy*0.5+0.5)*H; } else { const kk=Math.max(Math.abs(vx)/0.9,Math.abs(vy)/0.84,0.001); sx=(vx/kk*0.5+0.5)*W; sy=(-vy/kk*0.5+0.5)*H; mk.style.setProperty('--a',(Math.atan2(vx,vy)*180/Math.PI)+'deg'); }
@@ -961,13 +973,14 @@ function combatHUD(tms){ const s=S, E=s.eng, D=s.dmg; let h='';
 // ============================ flight setup + main loop ============================
 function resetFlight(mode){
   window.__mode=mode; let o;
-  if(mode==='air'||mode==='dog') o={x:0,y:mode==='dog'?2200:1500,z:2200,speed:105,heading:0,engineOn:true,thr:0.6,gear:0,fuel:0.9};
+  const AIRM=['air','dog','sweep','scramble'].includes(mode);
+  if(AIRM) o={x:0,y:mode==='air'?1500:mode==='scramble'?900:2200,z:mode==='scramble'?AF.hl-200:2200,speed:105,heading:0,engineOn:true,thr:0.6,gear:0,fuel:0.9};
   else if(mode==='cold') o={x:0,y:0,z:AF.hl-60,onGround:true,heading:0,engineOn:false,thr:0,fuel:0.9,park:true,rad:1};
   else o={x:0,y:0,z:AF.hl-60,onGround:true,heading:0,engineOn:true,thr:0,fuel:0.9,park:true,rad:1};
-  if(mode==='air'||mode==='dog') o.rad=0.7; o.assist=window.__assist!==false; o.easy=window.__easy!==false;
+  if(AIRM) o.rad=0.7; o.assist=window.__assist!==false; o.easy=window.__easy!==false;
   S=newPlane(SPITFIRE,o); if(mode==='cold'){ S.eng.oilT=14; S.eng.cool=14; }
-  combatReset(mode); if(mode==='air'||mode==='dog'){ S.eng.rpm=2500; S.rpmL=0.75; S.trim=0.05; } throttleCmd=S.thr; stickX=stickY=0; $('crash').style.display='none'; delete $('crash').dataset.shown; S.exploded=false;
-  msg(mode==='dog'?'BF 109 INBOUND - MOUSE BUTTON OR L TO FIRE':mode==='air'?'AIRBORNE':mode==='cold'?'COLD START: O MAGNETOS - K PRIME x2 - THROTTLE LOW - ENTER STARTER':'RELEASE PARKING BRAKE (P) - FULL THROTTLE (SHIFT) - STEER WITH RUDDER (Q/E)',5);
+  combatReset(mode); if(AIRM){ S.eng.rpm=2500; S.rpmL=0.75; S.trim=0.05; } throttleCmd=S.thr; stickX=stickY=0; $('crash').style.display='none'; delete $('crash').dataset.shown; S.exploded=false;
+  msg(mode==='dog'?'BF 109 INBOUND - MOUSE BUTTON OR L TO FIRE':mode==='sweep'?'FIGHTER SWEEP - YOU AND YOUR WINGMAN AGAINST FOUR 109s':mode==='scramble'?'SCRAMBLE - THREE WAVES ARE COMING':mode==='air'?'AIRBORNE':mode==='cold'?'COLD START: O MAGNETOS - K PRIME x2 - THROTTLE LOW - ENTER STARTER':'RELEASE PARKING BRAKE (P) - FULL THROTTLE (SHIFT) - STEER WITH RUDDER (Q/E)',5);
 }
 const tmpQ=new THREE.Quaternion(), tmpV=new THREE.Vector3(), tmpV2=new THREE.Vector3(), YAXIS=new THREE.Vector3(0,1,0);
 let camPos=new THREE.Vector3(), chaseQ=new THREE.Quaternion(), shake=0, fps=60;
@@ -1008,14 +1021,14 @@ addEventListener('resize',()=>{ renderer.setSize(innerWidth,innerHeight); camera
 document.addEventListener('pointerlockchange',()=>{ if(document.pointerLockElement!==renderer.domElement && started && !(S&&S.dead)){ paused=true; $('menu').style.display='flex'; $('menuTitle').textContent='PAUSED'; $('resumeBtn').style.display='inline-block'; } });
 function begin(mode){ initAudio(); if(AC&&AC.state==='suspended') AC.resume(); resetFlight(mode); started=true; paused=false; $('menu').style.display='none'; try{ renderer.domElement.requestPointerLock(); }catch(e){} }
 $('btnDog').onclick=()=>begin('dog'); $('btnSkill').onclick=()=>{ skillIdx=(skillIdx+1)%SKILLS.length; $('btnSkill').textContent='ENEMY SKILL: '+SKILLS[skillIdx][0]; };
-$('btnRunway').onclick=()=>begin('runway'); $('btnCold').onclick=()=>begin('cold'); $('btnAir').onclick=()=>begin('air');
+$('btnSweep').onclick=()=>begin('sweep'); $('btnScramble').onclick=()=>begin('scramble'); $('btnRunway').onclick=()=>begin('runway'); $('btnCold').onclick=()=>begin('cold'); $('btnAir').onclick=()=>begin('air');
 $('btnAssist').onclick=()=>{ window.__assist=!(window.__assist!==false); $('btnAssist').textContent='ENGINE: '+(window.__assist?'ASSISTED':'MANUAL'); };
 $('btnEasy').onclick=()=>{ window.__easy=!(window.__easy!==false); $('btnEasy').textContent='FLIGHT: '+(window.__easy?'ARCADE':'REALISTIC'); };
 $('resumeBtn').onclick=()=>{ initAudio(); paused=false; $('menu').style.display='none'; try{ renderer.domElement.requestPointerLock(); }catch(e){} };
 $('btnRestart').onclick=()=>begin(window.__mode||'runway');
 (async()=>{ const set=t=>{ $('loadTxt').textContent=t; };
   set('BUILDING TERRAIN...'); await new Promise(r=>setTimeout(r,30)); buildTerrain(); buildAirfield(); buildClouds();
-  set('LOADING AIRCRAFT...'); await loadPlane(); await parseGLB('bf109');
+  set('LOADING AIRCRAFT...'); await loadPlane(); await parseGLB('bf109'); await parseGLB('spitfire');
   S=newPlane(SPITFIRE,{x:0,y:0,z:AF.hl-60,onGround:true,engineOn:false,park:true}); camera.position.set(8,3,AF.hl-40); camera.lookAt(0,1,AF.hl-60); chaseQ.set(S.q[0],S.q[1],S.q[2],S.q[3]);
   $('loading').style.display='none'; $('menu').style.display='flex'; requestAnimationFrame(frame); updateVisuals(0.016,0);
   { const h=location.hash.slice(1); if(['dog','air','runway','cold'].includes(h)) begin(h); }

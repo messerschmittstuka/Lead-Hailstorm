@@ -450,24 +450,25 @@ function fireGuns(s,dt,bullets,owner){
     while(g.acc>=1&&g.ammo>0){ g.acc-=1; g.ammo--; fired++; s.shots++;
       const jp=gd.jam*(1+(Math.abs(s.nY)>3.5?3:0)+g.heat*2+(g.heat>0.7?(g.heat-0.7)*30:0)); if(rand()<jp){ g.jam=true; g.acc=0; break; }
       g.heat=Math.min(1,g.heat+(gd.kind==='cannon'?0.012:0.009)); if(g.heat>=1&&!g.hot){ g.hot=true; g.acc=0; s.events.push('GUNS OVERHEATED'); break; }
-      let d=[0-gd.pos[0],0-gd.pos[1],-gd.conv-gd.pos[2]]; const L=Math.hypot(d[0],d[1],d[2]); d=[d[0]/L+(rand()+rand()-1)*gd.spread,d[1]/L+(rand()+rand()-1)*gd.spread,d[2]/L]; const L2=Math.hypot(d[0],d[1],d[2]); d=[d[0]/L2,d[1]/L2,d[2]/L2];
+      let d=[0-gd.pos[0],0-gd.pos[1]+0.5*9.81*Math.pow(gd.conv/gd.mv,2),-gd.conv-gd.pos[2]]; const L=Math.hypot(d[0],d[1],d[2]); d=[d[0]/L+(rand()+rand()-1)*gd.spread,d[1]/L+(rand()+rand()-1)*gd.spread,d[2]/L]; const L2=Math.hypot(d[0],d[1],d[2]); d=[d[0]/L2,d[1]/L2,d[2]/L2];
       const dw=qrot(s.q,d), pw=vadd(s.p,qrot(s.q,gd.pos)), vel=[s.v[0]+dw[0]*gd.mv,s.v[1]+dw[1]*gd.mv,s.v[2]+dw[2]*gd.mv], adv=rand()*dt;
       bullets.push({p:[pw[0]+vel[0]*adv,pw[1]+vel[1]*adv,pw[2]+vel[2]*adv],v:vel,dmg:gd.dmg,he:gd.kind==='cannon',inc:rand()<gd.inc,age:adv,owner,tr:(s.shots%3===0)||gd.kind==='cannon'});
     } });
   return fired;
 }
 // does segment p0->p1 hit one of the zones? returns {z,t,pt} for the earliest
+let ZONE_SCALE=1.7;
 function segHit(pl,p0,p1){
   const sp=pl.spec, rel=[p0[0]-pl.p[0],p0[1]-pl.p[1],p0[2]-pl.p[2]], d=[p1[0]-p0[0],p1[1]-p0[1],p1[2]-p0[2]], dl=Math.hypot(d[0],d[1],d[2])||1e-9;
-  { const tc=clamp(-(rel[0]*d[0]+rel[1]*d[1]+rel[2]*d[2])/(dl*dl),0,1), cx=rel[0]+d[0]*tc, cy=rel[1]+d[1]*tc, cz=rel[2]+d[2]*tc; if(cx*cx+cy*cy+cz*cz>49) return null; }
+  { const tc=clamp(-(rel[0]*d[0]+rel[1]*d[1]+rel[2]*d[2])/(dl*dl),0,1), cx=rel[0]+d[0]*tc, cy=rel[1]+d[1]*tc, cz=rel[2]+d[2]*tc; if(cx*cx+cy*cy+cz*cz>81) return null; }
   const a=qrotInv(pl.q,rel), b=qrotInv(pl.q,d); let best=null;
-  for(const z of sp.zones){ const ox=a[0]-z.c[0], oy=a[1]-z.c[1], oz=a[2]-z.c[2], A=b[0]*b[0]+b[1]*b[1]+b[2]*b[2], B=2*(ox*b[0]+oy*b[1]+oz*b[2]), C=ox*ox+oy*oy+oz*oz-z.r*z.r, disc=B*B-4*A*C; if(disc<0) continue;
+  for(const z of sp.zones){ const ox=a[0]-z.c[0], oy=a[1]-z.c[1], oz=a[2]-z.c[2], A=b[0]*b[0]+b[1]*b[1]+b[2]*b[2], B=2*(ox*b[0]+oy*b[1]+oz*b[2]), C=ox*ox+oy*oy+oz*oz-(z.r*ZONE_SCALE)*(z.r*ZONE_SCALE), disc=B*B-4*A*C; if(disc<0) continue;
     let t=(-B-Math.sqrt(disc))/(2*A); if(C<=0) t=0; if(t<0||t>1) continue; if(!best||t<best.t) best={z,t}; }
   if(best) best.pt=[p0[0]+d[0]*best.t,p0[1]+d[1]*best.t,p0[2]+d[2]*best.t];
   return best;
 }
 // what a hit breaks. returns a short label for the hit marker
-let DMG_SCALE=0.75;
+let DMG_SCALE=0.55;
 function applyHit(s,z,dmg,o){
   dmg*=DMG_SCALE;
   const E=s.eng, D=s.dmg, he=!!o.he, inc=!!o.inc; let note=z.id;
